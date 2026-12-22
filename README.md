@@ -2,7 +2,7 @@
 
 **Can a model spot illicit Bitcoin transactions in later snapshots?** GraphGuard compares a two-layer graph convolutional network (GCN) with a Random Forest on Elliptic, then uses a separate rule to find circular transfers in synthetic bank data.
 
-[Run in Google Colab](https://colab.research.google.com/github/vanshikar19/GraphGuard/blob/main/GraphGuard.ipynb) · [Download the offline explorer](https://raw.githubusercontent.com/vanshikar19/GraphGuard/main/index.html) · [View the results](results/metrics.csv)
+**[Open the live demo](https://vanshikar19.github.io/GraphGuard/)** · [Run in Google Colab](https://colab.research.google.com/github/vanshikar19/GraphGuard/blob/main/GraphGuard.ipynb) · [Download the offline explorer](https://raw.githubusercontent.com/vanshikar19/GraphGuard/main/index.html) · [View the results](results/metrics.csv)
 
 ## Try the explorer
 
