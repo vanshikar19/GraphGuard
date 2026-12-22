@@ -95,11 +95,22 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
  #bench td:first-child:before{display:none}
  #trend .reportTitle span,#bench .reportTitle span{font-size:12px}
 }
+.lab{margin:0 -3vw 18px;padding:24px 28px;background:#0f0e19;border:1px solid #2e293e;border-radius:16px;scroll-margin:12px;font-variant-numeric:tabular-nums}
+.lab[hidden]{display:none}.lab p,.lab summary,.lab span{font-size:14px;color:#bcb7cc}.lab summary{cursor:pointer;color:#cdbdff;margin-top:16px}.lab button,.lab select{border-radius:9px;background:#1b182b;border-color:#39334e;font-size:14px}
+#effects,.stage,#motifs{display:grid;grid-template-columns:1fr 1fr;gap:20px}#effects table{font-size:14px}#effects th,#effects td{padding:9px 4px;border-color:#292538}#effects td:last-child{color:#cbbaff}#effects .flip{background:#33243a}#effects .flip td:last-child{color:#ffaf8e}
+#motifs{grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 5px}#motifs button{text-align:left;color:#c5bfda}#motifs b{display:block;font-size:24px;color:inherit;font-weight:500}#motifs button[aria-pressed=true],#play{background:#c7b3ff;color:#100d19}
+.stage{align-items:center;margin:16px 0;background:radial-gradient(ellipse at 20% 50%,#201639,transparent 62%),#0a0913;border-radius:14px;padding:12px}
+#flow{width:100%;max-height:300px}#events button{width:100%;display:grid;grid-template-columns:1fr 2fr 2fr;align-items:center;text-align:left;padding:12px 10px;background:transparent;border-color:transparent;color:#e0ddf0}
+#events button[aria-current=true]{border-color:#8975bb;background:#241c39}#events time{font-size:12px;color:#b5aace}#events span{text-align:right;font-size:12px}#events strong{font:600 15px system-ui}
+.transport{display:flex;align-items:center;gap:15px}.transport input{flex:1;min-width:50px;accent-color:#bea5fa}#play{min-width:100px}#desk #whyLink{display:block;color:#c9b5ff;margin-top:10px;font-size:14px}#explore .deskhead nav a{font-size:13px;padding:8px;color:#d7c8fc}
+@media(max-width:800px){.lab{padding:16px}#effects,.stage{grid-template-columns:100%}#motifs{grid-template-columns:1fr 1fr}.stage{padding:4px}#events button{padding:9px 4px}.transport{gap:5px;flex-wrap:wrap}#clock{order:4;width:100%}#explore .deskhead nav{flex-wrap:wrap}}
+
+#flip{font-size:13px;padding:8px 14px;color:#d8caff;margin-bottom:6px}#interpret{flex:1;min-width:min(320px,100%)}
 </style><main><header><strong><svg class="brand" viewBox="0 0 34 36" fill="none" stroke="#c4afff" stroke-width="3"><path d="M17 2 32 10V24L17 34 2 25V10Z M24 14 17 10 9 15V21L17 26 25 21V18H17"/></svg>GraphGuard</strong><nav><a href="#explore" data-swap>Explorer</a><a href="#bench" data-swap>Benchmark</a><a href="https://github.com/vanshikar19/GraphGuard" data-swap>GitHub ↗</a></nav></header>
 <div class="intro"><canvas id="orb" aria-label="Decorative particle globe. Drag to spin."></canvas><div class="copy"><small>Bitcoin fraud detection</small><h1>Follow the<br><i>money.</i></h1><p>Trace Bitcoin transactions, compare two fraud models and inspect circular transfers between synthetic bank accounts.</p><a class="launch" href="#explore"><span data-swap style="color:inherit">Explore the network</span> ↘</a></div><div class="hint">✧ &nbsp; Drag to spin</div></div>
 <div class="numbers"><div>203,769<small>Transactions</small></div><div>234,355<small>Directed flows</small></div><div>4,545<small>Known illicit</small></div><div>49<small>Time steps</small></div></div>
 <div id="explore">
-<div class="deskhead"><div><em>01 / Investigation</em><h2>Network <i>explorer</i></h2></div><nav><button id=btc>Bitcoin network</button><button id=aml>Account rings</button></nav><select aria-label="Choose snapshot or ring" id=pick></select></div>
+<div class="deskhead"><div><em>01 / Investigation</em><h2>Network <i>explorer</i></h2></div><nav><button id=btc>Bitcoin network</button><button id=aml>Account rings</button><a href="#replay">Replay ↘</a></nav><select aria-label="Choose snapshot or ring" id=pick></select></div>
 <section id=desk>
 <div id=rail><div class=railhead><small id=queueTitle></small><b id=count></b></div><div id=queue></div></div>
 <div id=map><div id=caption></div><div class=tools><button aria-label="Zoom in" onclick="scale(.4)">+</button><button aria-label="Zoom out" onclick="scale(-.4)">−</button><button aria-label="Reset camera" title="Reset camera" onclick="resetCamera()">⛶</button></div>
@@ -107,6 +118,21 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 <div id=legend></div></div>
 <aside id=info></aside>
 </section></div>
+
+<article id="why" class="lab">
+<div class="reportTitle row"><h2>What changed the <i>score?</i></h2><span id="targetTx"></span></div>
+<div class="row"><p id="interpret"></p><button id="flip">Show a neighbor that changes the decision →</button></div><div id="effects"></div>
+<details><summary>How to read these results</summary><p>Each row is a separate rerun of the GCN. A feature is replaced by its training mean, or a neighbor’s entire feature vector is replaced by the training means. The links stay fixed. The table shows the largest absolute changes for each group across the full snapshot, including neighbors outside the displayed sample. Changes cannot be added together. Feature numbers follow the anonymous Elliptic columns after ID and time. These tests explain model sensitivity, not the cause of a transaction.</p></details>
+</article>
+<article id="replay" class="lab">
+<div class="reportTitle row"><h2>Transfer <i>replay</i></h2><span>IBM HI-Small · 1,000,000 synthetic transfers</span></div>
+<div id="motifs"></div>
+<div class="row"><p id="rule"></p><select id="example" aria-label="Transfer example"></select></div>
+<div class="stage"><svg id="flow" viewBox="0 0 520 270" role="img" aria-label="Directed account transfers"></svg><div id="events"></div></div>
+<div class="transport"><button id="play">▶ Play</button><input id="seek" type="range" min="1" value="1" aria-label="Transfer number"><span id="clock"></span><button id="restart" aria-label="Restart replay">↺</button></div>
+<p id="finding"></p>
+<details><summary>Selection and timing</summary><p>One example per distinct hub or account set, with up to five examples per rule shown. Transfer order follows recorded timestamps. Equal timestamps have no known internal order. Playback uses equal intervals. Letters identify accounts within each example. Patterns can overlap and can occur in ordinary payments. Tags come from IBM and were excluded from selection. These examples do not establish ownership or continuity of funds.</p></details>
+</article>
 
 <article id=trend>
 <div class="row reportTitle"><h2>Illicit <i>transactions</i></h2><span id=detail></span></div>
@@ -135,9 +161,89 @@ timeline.forEach((d,i)=>{
  $('bars').appendChild(btn)
 })
 $('map').onpointermove=e=>{const box=$('map').getBoundingClientRect();$('map').style.setProperty('--mx',e.clientX-box.left+'px');$('map').style.setProperty('--my',e.clientY-box.top+'px')}
+const explanations=EXPLANATIONS,patterns=PATTERNS
+const flips=cases.flatMap((c,j)=>c.nodes.flatMap((n,i)=>n[2]>=+models[0].threshold&&explanations[n[0]].neighbors.some(([,v])=>v<+models[0].threshold)?[[j,i]]:[]))
+let flipIndex=0
+$('flip').hidden=!flips.length
+$('flip').onclick=()=>{
+ const [j,i]=flips[flipIndex]
+ pick.value=j;loadScene();draw(i)
+ $('flip').textContent='Next example · '+(flipIndex+1)+' / '+flips.length+' →'
+ flipIndex=(flipIndex+1)%flips.length
+}
+function explainNode(n){
+ $('why').hidden=bank
+ if(bank)return
+ const d=explanations[n[0]],score=n[2],limit=+models[0].threshold
+ const changed=v=>(score>=limit)!==(v>=limit)
+ const count=[...d.features,...d.neighbors].filter(row=>changed(row[1])).length
+ $('targetTx').textContent='Step '+cases[+pick.value].step+' · TX '+n[0]+'  ·  GCN '+score.toFixed(5)+'  ·  cutoff '+limit.toFixed(5)
+ $('interpret').textContent='Tested 165 features and '+d.degree+' direct neighbors, one at a time. '+(count?'Highlighted rows change the alert decision.':'None of the changes shown crosses the alert cutoff.')
+ $('effects').innerHTML=['features','neighbors'].map((key,k)=>'<table><thead><tr><th scope="col">'+(k?'Neighbor masked':'Feature masked')+'</th><th>New score</th><th>Change</th></tr></thead><tbody>'+d[key].map(([id,v])=>{
+ const delta=v-score
+ return '<tr class="'+(changed(v)?'flip':'')+'"><td>'+(k?'#':'F')+id+(changed(v)?' · flip':'')+'</td><td>'+v.toFixed(5)+'</td><td>'+(delta>0?'+':'')+delta.toFixed(5)+'</td></tr>'
+ }).join('')+'</tbody></table>').join('')
+}
+let kind=0,sequence=[],timer=null
+function pauseReplay(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+function stepReplay(i){
+ const labels=[...new Set(sequence.flatMap(e=>e.slice(1,3)))],row=sequence[i]
+ const paths=kind===0?[[260,42],[420,219],[100,219]]:kind===3?[[55,157],[190,79],[330,192],[465,113]]:null
+ const hub=kind===1?row[2]:row[1],outer=labels.filter(a=>a!==hub)
+ const pos=Object.fromEntries(labels.map((a,j)=>{
+ const angle=outer.indexOf(a)*2*Math.PI/outer.length-Math.PI/2
+ return [a,paths?paths[j]:a===hub?[260,135]:[260+180*Math.cos(angle),135+103*Math.sin(angle)]]
+ }))
+ const segments=sequence.map((e,j)=>{
+ const [x,y]=pos[e[1]],[X,Y]=pos[e[2]],l=Math.hypot(X-x,Y-y)
+ const path='M '+(x+24*(X-x)/l)+' '+(y+24*(Y-y)/l)+' L '+(X-28*(X-x)/l)+' '+(Y-28*(Y-y)/l)
+ const current=i===j
+ return '<path d="'+path+'" fill="none" stroke="'+(current?'#ffae87':'#b3a1f9')+'" stroke-width="'+(current?3:2)+'" marker-end="url(#tip)" opacity="'+(j>i ? .14 : 1)+'"/>'+(current&&motionOK?'<circle r="4" fill="#fff"><animateMotion path="'+path+'" dur="1.4s" repeatCount="indefinite"/></circle>':'')
+ }).join('')
+ $('flow').innerHTML='<defs><marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#d2c1ff"/></marker></defs>'+segments+labels.map(a=>{
+ const [x,y]=pos[a]
+ return '<circle cx="'+x+'" cy="'+y+'" r="21" fill="#211638" stroke="'+(row.slice(1,3).includes(a)?'#ffae87':'#8875b4')+'" stroke-width="2"/><text x="'+x+'" y="'+(y+6)+'" fill="#faf4ff" text-anchor="middle">'+a+'</text>'
+ }).join('')
+ $('seek').value=i+1
+ $('clock').textContent=(i+1)+' / '+sequence.length+' · '+row[0]
+ Array.from($('events').children).forEach((btn,j)=>btn.setAttribute('aria-current',i===j))
+ $('finding').textContent='Transfer '+(i+1)+' · '+(row[5]?'Tagged for laundering':'No laundering tag')+' by IBM. '+sequence.filter(e=>e[5]).length+' of '+sequence.length+' transfers in this example carry a tag.'
+}
+function loadReplay(){
+ pauseReplay()
+ sequence=patterns[kind].examples[+$('example').value]
+ $('seek').max=sequence.length
+ $('events').innerHTML=sequence.map(([t,a,b,v,c])=>'<button><strong>'+a+' → '+b+'</strong><time>'+t.slice(5)+'</time><span>'+v.toLocaleString('en-US',{maximumFractionDigits:6})+' '+c+'</span></button>').join('')
+ Array.from($('events').children).forEach((btn,i)=>btn.onclick=()=>{pauseReplay();stepReplay(i)})
+ stepReplay(0)
+}
+function choosePattern(j){
+ kind=j
+ const p=patterns[j]
+ $('rule').textContent=p.rule
+ $('example').innerHTML=p.examples.map((_,i)=>'<option value="'+i+'">Example '+(i+1)+'</option>').join('')
+ $('example').value=0
+ Array.from($('motifs').children).forEach((btn,i)=>btn.setAttribute('aria-pressed',i===j))
+ loadReplay()
+}
+$('motifs').innerHTML=patterns.map(p=>'<button>'+p.name+'<b>'+p.total+'</b></button>').join('')
+Array.from($('motifs').children).forEach((b,j)=>b.onclick=()=>choosePattern(j))
+$('example').onchange=loadReplay
+$('restart').onclick=()=>{pauseReplay();stepReplay(0)}
+$('seek').oninput=()=>{pauseReplay();stepReplay(+$('seek').value-1)}
+$('play').onclick=()=>{
+ if(timer){pauseReplay();return}
+ if(+$('seek').value===sequence.length)stepReplay(0)
+ $('play').textContent='Ⅱ Pause'
+ timer=setInterval(()=>{stepReplay(+$('seek').value);if(+$('seek').value===sequence.length)pauseReplay()},1600)
+}
+
+
+
 let bank=false,selected=0,zoom=1,yaw=0,roll=0,focusOnly=false,grab=null,projected=[],shown=[],links=[],cloud=[],alerts=[],hover=-1
 const pen=plot.getContext('2d'),motionOK=!matchMedia('(prefers-reduced-motion:reduce)').matches
 const hot='#ffa277',ice='#d4c2ff',isAlert=i=>!bank&&shown[i][2]>=+models[0].threshold
+choosePattern(0)
 function scale(delta){zoom=Math.min(3,Math.max(.65,zoom+delta))}
 function resetCamera(){yaw=roll=0;zoom=1;focusOnly=false;draw(selected)}
 function mode(flag){
@@ -193,6 +299,9 @@ function draw(k){
  info.innerHTML=bank?'<small>Transfer 0'+(k+1)+' / 03</small><h2>'+n[0]+' → '+shown[(k+1)%3][0]+'</h2><p>'+n[1]+'</p><hr><span class=badge>'+rings[pick.value].tagged+' of 3 transfers tagged</span><p>Three transfers formed a closed loop within 72 hours. The rule checks direction and time. It cannot show whether the same funds circulated.</p>':
  '<small>Transaction inspector</small><h2>#'+n[0]+'</h2><div class="badge '+(a||b?'':'cool')+'">'+(a!==b?'Models disagree':a?'Both flagged':'Both below cutoff')+'</div><p>Dataset label · '+['Unknown','Licit','Illicit'][n[1]+1]+'</p><hr><small>Illicit scores</small><div class=gauges>'+gauge(n[2],0)+gauge(n[3],1)+'</div><div class=edgeStats>'+['Inbound','Outbound'].map((name,i)=>'<div>'+name+'<b>'+links.filter(e=>e[1-i]===k).length+'</b></div>').join('')+'</div><button id=trace>'+(focusOnly?'Restore all nodes':'Isolate direct links')+'</button>'
  info.innerHTML+='<button id=next '+(!alerts.length?'disabled':'')+'>'+(bank?'Next transfer':'Next alert')+'　→</button><p>'+(bank?'Letters are aliases for this group.':'Counts cover sampled flows. Scores are uncalibrated.')+'</p>'
+ explainNode(n)
+ info.innerHTML+='<a id="whyLink" href="'+(bank?'#replay':'#why')+'">'+(bank?'Explore transfer patterns':'Explain this GCN score')+' ↘</a>'
+ if(!bank&&info.querySelector)info.querySelector('.gauges')?.after($('whyLink'))
  if(!bank)$('trace').onclick=()=>{focusOnly=!focusOnly;zoom=1;draw(k)}
  $('next').onclick=()=>{draw(alerts[(alerts.indexOf(k)+1)%alerts.length]);$('queue').querySelector('.chosen')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 }
@@ -369,5 +478,7 @@ new ResizeObserver(size).observe(orb)
 size();requestAnimationFrame(animate)
 
 </script></html>
+
+
 
 

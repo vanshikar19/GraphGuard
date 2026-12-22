@@ -15,6 +15,25 @@ Drag the introductory particle globe to spin it, then choose **Explore the netwo
 3. Hover over the timeline to inspect all 49 steps. Select any test bar to load its graph. For each test step, the explorer starts at the highest-scoring GCN node with 3–20 neighbors and follows up to four hops, capped at 80 nodes. These examples overrepresent alerts.
 4. Choose **Account rings** and select A, B or C to follow the timestamps of the outgoing transfers. Letters are aliases local to each group.
 
+## Investigate a prediction
+
+[Open the score explanation](https://vanshikar19.github.io/GraphGuard/#why) after selecting a Bitcoin transaction. Use **Show a neighbor that changes the decision** to cycle through 34 alerts in the published sample where masking one neighbor drops the GCN score below its cutoff. The two tables rank the three largest absolute score changes from each of two tests. The GCN is frozen. In the first test one standardized feature of the selected transaction is set to zero. In the second, all standardized features of one directly connected neighbor are set to zero. Zero represents the labeled training mean. Edges and normalization stay fixed. Neighbors come from the full snapshot, including those outside the visualization.
+
+The [explanation script](explain.py) evaluates both layers with the normalized adjacency matrix. It caches hidden preactivations and updates only the rows that feed the selected output. Its baseline matches the exported GCN scores within 0.000002 for this run. Feature numbers start at 1 after ID and time. Rankings show sensitivity to individual interventions. They do not establish causality, identify a person, or explain the Random Forest.
+
+## Replay synthetic transfers
+
+[Open the replay](https://vanshikar19.github.io/GraphGuard/#replay). Select a pattern and example, then play, pause, scrub or select an individual transfer. The display uses the payment amount and currency. Letter aliases reset per example. Playback preserves timestamp order with equal intervals. Tied timestamps cannot establish which transfer occurred first.
+
+| Rule | Distinct matches | Unit |
+|---|---:|---|
+| Three-account loop in 72 hours | 2 | account sets |
+| Five senders into one account in 60 minutes | 463 | receiving hubs |
+| One sender to five recipients in 60 minutes | 30 | sending hubs |
+| Four-account path in 24 hours, each intermediary forwards 90–100% in the same currency | 45 | account sets |
+
+[patterns.py](patterns.py) sorts the first million HI-Small rows chronologically, excludes self-transfers, and keys accounts by bank and account identifier. Loops and paths require strictly increasing times. Fan rules count distinct counterparties and allow tied times. Matches may overlap. For each rule, the explorer shows the first five matches or all if fewer. Selection ignores laundering tags. The original notebook keeps the first loop encountered in file order, so replay may show a different rotation for the same accounts. These are review heuristics and cannot trace individual units of money.
+
 ## Google Colab benchmark
 
 The test period contains **16,670 labeled transactions**, including **1,083 illicit**. Precision, recall and F1 refer to the illicit class. The explorer, models and [prediction file](results/scores.csv) all come from the same Colab run.
@@ -48,13 +67,15 @@ Using [IBM AML-Data](https://github.com/IBM/AML-Data) and [Altman et al.](https:
 
 ## Reproduce
 
-**Colab** — Open the notebook above and select **Runtime → Run all**. The last cell downloads a ZIP. If Kaggle blocks anonymous requests, upload the Elliptic archive as `data.zip` and the extracted `HI-Small_Trans.csv` in Colab Files. Start from a fresh runtime. Replace the contents of `results/` with the exported files before rebuilding the explorer.
+**Colab** — Open the notebook above and select **Runtime → Run all**. The last cell downloads a ZIP. If Kaggle blocks anonymous requests, upload the Elliptic archive as `data.zip` and the extracted `HI-Small_Trans.csv` in Colab Files. Start from a fresh runtime. Replace the contents of `results/` with the exported files before rebuilding the explorer. The explanation and pattern scripts run locally after the Colab export. Keep the extracted Elliptic folder and IBM CSV in the repository root and run the last four commands below. Rebuild explanations whenever weights or scores change.
 
 **Local** — Use Python 3.12 in a fresh virtual environment and run these commands from the repository root. Training replaces the checked-in run, so use a clean working copy.
 
 ```sh
 python -m pip install -r requirements.txt
 python train.py
+python explain.py
+python patterns.py
 python verify.py
 python render.py
 ```

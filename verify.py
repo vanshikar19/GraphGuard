@@ -45,3 +45,30 @@ for ring in read('rings.csv'):
 assert len(read('timeline.csv'))==49
 print('Verified all snapshots and cycle windows.')
 
+
+effects = json.loads((root/'explanations.json').read_text())
+assert set(effects)=={str(n[0]) for c in cases for n in c['nodes']}
+for item in effects.values():
+    assert len(item['features'])==3 and len(item['neighbors'])==min(3,item['degree'])
+    assert all(1<=k<=165 for k,_ in item['features'])
+    assert all(k in by_id for k,_ in item['neighbors'])
+    assert all(0<=score<=1 for _,score in item['features']+item['neighbors'])
+patterns = json.loads((root/'patterns.json').read_text())
+assert len(patterns)==4
+for kind,pattern in enumerate(patterns):
+    assert len(pattern['examples'])==min(5,pattern['total'])
+    for events in pattern['examples']:
+        times = [datetime.fromisoformat(e[0]) for e in events]
+        assert times==sorted(times)
+        assert times[-1]-times[0]<=timedelta(hours=[72,1,1,24][kind])
+        assert all(e[1]!=e[2] and e[5] in (0,1) for e in events)
+        if kind in (1,2):
+            assert len(set(e[3-kind] for e in events))==1
+            assert len(set(e[kind] for e in events))==5
+        else:
+            assert len(set(times))==len(events)==3
+            assert all(a[2]==b[1] for a,b in zip(events,events[1:]))
+            assert (events[0][1]==events[-1][2])==(kind==0)
+            if kind==3:
+                assert len(set(e[4] for e in events))==1
+print('Verified',len(effects),'explanations and',sum(len(p['examples']) for p in patterns),'replays.')
