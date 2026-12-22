@@ -46,11 +46,25 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
  #desk #trace,#desk #next{padding:9px}
 }
 #desk #map{isolation:isolate}#desk #map canvas{z-index:0}#desk #map .tools{z-index:3}
+
+#explore{--ice:#cbb8ff;--hot:#ffa277;--line:#2c283e;--dim:#aaa4bc;--lime:var(--ice)}
+#desk #map{background:radial-gradient(ellipse closest-side,#2116437a,transparent),#090810}
+#desk{background:#0b0913;border-color:#302943;box-shadow:none}
+#desk #rail,#desk aside{background:linear-gradient(150deg,#151225,#0e0d18 72%)}
+#desk small,#desk #caption,#desk #legend,#desk span:not(.badge){color:#b9afcf}
+#explore .deskhead nav,#explore button,#explore select,#desk .edgeStats div{background:#181524;border-color:#322c45;color:#c9c2db}
+#explore nav button.active,#desk #trace{background:#c6b4ff;color:#110e1c;box-shadow:none}
+#explore #queue button{background:transparent;border-color:transparent}
+#explore #queue button.chosen,#explore #queue button:hover{background:#241e39;border-color:#483863;box-shadow:inset 2px 0 #bca2ff}
+#queue i{box-shadow:none}#desk .dial{background:radial-gradient(circle,#141122 61%,transparent 63%),conic-gradient(var(--c) var(--v),#2c273e 0)}
+#desk .badge.cool{background:#2b2046;color:#d8ccff}#desk #trace:hover{background:#ebdfff}
+#explore .deskhead h2{font-weight:500;letter-spacing:-1.5px!important}#explore .deskhead h2 i{font:italic 1.12em Georgia;color:#bca6ff;letter-spacing:-1.7px}
+#bars button:nth-child(n+35){background:#ac97e4}#bars button.current{background:#ffac89}
 </style><main><header><strong><svg class="brand" viewBox="0 0 34 36" fill="none" stroke="#c4afff" stroke-width="3"><path d="M17 2 32 10V24L17 34 2 25V10Z M24 14 17 10 9 15V21L17 26 25 21V18H17"/></svg>GraphGuard</strong><nav><a href="#explore" data-swap>Explorer</a><a href="#bench" data-swap>Benchmark</a><a href="https://github.com/vanshikar19/GraphGuard" data-swap>GitHub ↗</a></nav></header>
 <div class="intro"><canvas id="orb" aria-label="Decorative particle globe. Drag to spin."></canvas><div class="copy"><small>Bitcoin fraud detection</small><h1>Follow the<br><i>money.</i></h1><p>Trace Bitcoin transactions, compare two fraud models and inspect circular transfers between synthetic bank accounts.</p><a class="launch" href="#explore"><span data-swap style="color:inherit">Explore the network</span> ↘</a></div><div class="hint">✧ &nbsp; Drag to spin</div></div>
 <div class="numbers"><div>203,769<small>Transactions</small></div><div>234,355<small>Directed flows</small></div><div>4,545<small>Known illicit</small></div><div>49<small>Time steps</small></div></div>
 <div id="explore">
-<div class="deskhead"><div><em>01 / Investigation</em><h2>Network explorer</h2></div><nav><button id=btc>Bitcoin network</button><button id=aml>Account rings</button></nav><select aria-label="Choose snapshot or ring" id=pick></select></div>
+<div class="deskhead"><div><em>01 / Investigation</em><h2>Network <i>explorer</i></h2></div><nav><button id=btc>Bitcoin network</button><button id=aml>Account rings</button></nav><select aria-label="Choose snapshot or ring" id=pick></select></div>
 <section id=desk>
 <div id=rail><div class=railhead><small id=queueTitle></small><b id=count></b></div><div id=queue></div></div>
 <div id=map><div id=caption></div><div class=tools><button aria-label="Zoom in" onclick="scale(.4)">+</button><button aria-label="Zoom out" onclick="scale(-.4)">−</button><button aria-label="Reset camera" title="Reset camera" onclick="resetCamera()">⛶</button></div>
@@ -81,7 +95,7 @@ timeline.forEach((d,i)=>{
 $('map').onpointermove=e=>{const box=$('map').getBoundingClientRect();$('map').style.setProperty('--mx',e.clientX-box.left+'px');$('map').style.setProperty('--my',e.clientY-box.top+'px')}
 let bank=false,selected=0,zoom=1,yaw=0,roll=0,focusOnly=false,grab=null,projected=[],shown=[],links=[],cloud=[],alerts=[],hover=-1
 const pen=plot.getContext('2d'),motionOK=!matchMedia('(prefers-reduced-motion:reduce)').matches
-const hot='#ff8856',ice='#61dcff',isAlert=i=>!bank&&shown[i][2]>=+models[0].threshold
+const hot='#ffa277',ice='#d4c2ff',isAlert=i=>!bank&&shown[i][2]>=+models[0].threshold
 function scale(delta){zoom=Math.min(3,Math.max(.65,zoom+delta))}
 function resetCamera(){yaw=roll=0;zoom=1;focusOnly=false;draw(selected)}
 function mode(flag){
@@ -103,20 +117,29 @@ function loadScene(){
  $('legend').innerHTML=bank?'A → B → C → A':'<span style="color:'+hot+'">● Alert</span>　<span style="color:'+ice+'">● Below cutoff</span>　Drag to orbit'
  $('queue').innerHTML=alerts.map(i=>'<button data-i="'+i+'"><i></i><span><strong>'+(bank?shown[i][0]+' → '+shown[(i+1)%3][0]:'#'+shown[i][0])+'</strong>'+(bank?shown[i][1]:shown[i][3]>=+models[1].threshold?'Both flagged':'GCN only')+'</span><b>'+(bank?'↗':shown[i][2].toFixed(3))+'</b></button>').join('')||'<p>No GCN alerts in this sample.</p>'
  $('queue').querySelectorAll('button').forEach(btn=>btn.onclick=()=>draw(+btn.dataset.i))
- // Start with the saved spring layout, then separate overlapping nodes in display space.
- const axis=d=>{const a=shown.map(n=>n[d]),lo=Math.min(...a),span=Math.max(...a)-lo;return a.map(v=>(v-lo)/(span||1)-.5)}
+ // Equal-area placement keeps high-degree hubs from dominating one side.
+ // Keep the original graph edges and assign nearby positions by spring-layout order.
  if(bank)cloud=[[0,-155,0],[193,115,40],[-193,115,-40]]
  else{
- const xs=axis(4),ys=axis(5)
- cloud=shown.map((n,i)=>[xs[i]*490,ys[i]*300,Math.sin(n[0]*1.11)*112])
- for(let tick=0;tick<100;tick++)cloud.forEach((a,i)=>{
- for(let j=0;j<i;j++){
- const b=cloud[j],dx=a[0]-b[0],dy=a[1]-b[1],d=Math.hypot(dx,dy)||.001
- const gap=(isAlert(i)||isAlert(j)?56:36)-d
- if(gap>0){for(const h of [0,1]){const shift=(h?dy:dx)*gap*.23/d;a[h]+=shift;b[h]-=shift}}
- }
- a[0]=Math.max(-275,Math.min(275,a[0]));a[1]=Math.max(-182,Math.min(182,a[1]))
+ const N=shown.length
+ const slots=shown.map((_,i)=>{
+ const y=1-(2*i+1)/N,a=i*2.39996323,lat=Math.sqrt(1-y*y)
+ return [lat*Math.cos(a)*209,y*209,lat*Math.sin(a)*209]
  })
+ const project=p=>[p[0]*1250/(1250-p[2]),p[1]*1250/(1250-p[2])]
+ // Pick an initial orientation that avoids coincident foreground and rear nodes.
+ let best=Infinity,layout
+ for(let i=0;i<100;i++){
+ const u=i*.061
+ const candidate=slots.map(([x,y,z])=>[x*Math.cos(u)+z*Math.sin(u),y,z*Math.cos(u)-x*Math.sin(u)])
+ const screen=candidate.map(project)
+ let score=0
+ screen.forEach(([x,y],j)=>{for(let k=0;k<j;k++)score+=Math.max(0,28-Math.hypot(x-screen[k][0],y-screen[k][1]))**2})
+ if(score<best){best=score;layout=candidate}
+ }
+ const ids=shown.map((_,i)=>i).sort((a,b)=>Math.atan2(shown[a][5],shown[a][4])-Math.atan2(shown[b][5],shown[b][4]))
+ layout.sort((a,b)=>Math.atan2(a[1],a[0])-Math.atan2(b[1],b[0]))
+ cloud=[];ids.forEach((id,i)=>cloud[id]=layout[i])
  }
  hover=-1;selected=0;resetCamera()
 }
@@ -137,11 +160,31 @@ function paint(time){
  const D=Math.min(2,devicePixelRatio)
  if(plot.width!==Math.round(W*D)||plot.height!==Math.round(H*D)){plot.width=Math.round(W*D);plot.height=Math.round(H*D)}
  pen.setTransform(D,0,0,D,0,0);pen.clearRect(0,0,W,H)
- const s=Math.min(W/680,H/545),tick=motionOK?time/1000:0
+ const s=Math.min(W/606,H/558),tick=motionOK?time/1000:0
  const dot=(x,y,r,c)=>{pen.fillStyle=c;pen.beginPath();pen.arc(x,y,r,0,7);pen.fill()}
- for(let i=0;i<370;i++)dot((Math.sin(i*376)+1)*W/2,(Math.sin(i*51.7)+1)*H/2,i%4*.28,'#a7e4ff45')
- pen.lineWidth=1;pen.strokeStyle='#83b9ef13'
- for(let j=1;j<=6;j++){pen.beginPath();pen.ellipse(W*.5,H*.54,j*65*s,j*35*s,-.21,0,7);pen.stroke()}
+ const R=s*212
+ pen.save();pen.translate(W/2,H/2);pen.rotate(-.33)
+ const halo=pen.createRadialGradient(0,0,R*.25,0,0,R*1.25)
+ ;[[0,'#110d27'],[.68,'#241749'],[.79,'#53339177'],[.82,'#6746bc36'],[1,'#5837be00']].forEach(([t,c])=>halo.addColorStop(t,c))
+ dot(0,0,R*1.25,halo)
+ pen.lineWidth=.85
+ for(let j=0;j<3;j++){
+ pen.beginPath();pen.ellipse(0,0,R*(1.29+j*.047),R*(.33+j*.044),j*.075,0,7)
+ pen.strokeStyle=j===1?'#c4a7ff75':'#a68cff42';pen.stroke()
+ }
+ if(!focusOnly&&zoom===1){
+ for(let j=1;j<49;j++){
+ const a=j*Math.PI/49,lat=Math.sin(a),n=Math.ceil(lat*100)
+ for(let i=0;i<n;i++){
+ const u=i*6.283185/n+tick*.016+yaw,jz=lat*Math.sin(u)
+ if(jz<0)continue
+ const x=lat*Math.cos(u)*R,y=(Math.cos(a)*.97-jz*.243)*R
+ pen.fillStyle=jz<.35?'#cbb2ff8a':'#b599ff40'
+ pen.fillRect(x,y,1.15,1.15)
+ }
+ }
+ }
+ pen.restore()
  const rot=cloud.map(([x,y,z])=>{
  const xx=x*Math.cos(yaw)+z*Math.sin(yaw),zz=z*Math.cos(yaw)-x*Math.sin(yaw),yy=y*Math.cos(roll)-zz*Math.sin(roll),depth=zz*Math.cos(roll)+y*Math.sin(roll)
  const q=1250/(1250-depth)
@@ -155,23 +198,25 @@ function paint(time){
  cx=(Math.min(...X)+Math.max(...X))/2;cy=(Math.min(...Y)+Math.max(...Y))/2
  fit=Math.min(2.6*s,(W-100)/(Math.max(...X)-Math.min(...X)||1),(H-164)/(Math.max(...Y)-Math.min(...Y)||1))
  }
- projected=rot.map(([x,y,z,q],i)=>({i,x:W/2+fit*zoom*(x-cx),y:H/2+fit*zoom*(y-cy),z,r:(bank?24:selected===i?14:isAlert(i)?9:6.5)*q*Math.max(.76,s)*Math.sqrt(zoom)}))
+ projected=rot.map(([x,y,z,q],i)=>({i,x:W/2+fit*zoom*(x-cx),y:H/2+fit*zoom*(y-cy),z,r:(bank?22:selected===i?10:isAlert(i)?7:4.8)*q*Math.max(.76,s)*Math.sqrt(zoom)}))
  for(const [a,b] of links){
  const A=projected[a],B=projected[b],lit=a===selected||b===selected
  if(focusOnly&&!lit)continue
  const color=bank?ice:isAlert(a)||isAlert(b)?hot:ice
- pen.strokeStyle=color+(lit?'d9':'4c');pen.lineWidth=lit?1.7:.85;pen.beginPath();pen.moveTo(A.x,A.y);pen.lineTo(B.x,B.y);pen.stroke()
+ pen.strokeStyle=color+(lit?'ce':'35');pen.lineWidth=lit?1.3:.75;pen.beginPath();pen.moveTo(A.x,A.y);pen.lineTo(B.x,B.y);pen.stroke()
  const t=(tick*.36+a*.331+b*.71)%1
- dot(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t,lit?2.6:1.25,lit?'#fff':color)
+ dot(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t,lit?2.2:.9,lit?'#fff':color+'99')
  }
  for(const {i,x,y,r,z} of [...projected].sort((a,b)=>a.z-b.z)){
  if(focusOnly&&!near.has(i))continue
  const c=isAlert(i)?hot:ice
- pen.globalAlpha=i===selected||i===hover?1:Math.min(1,.82+z/680)
- let glow=pen.createRadialGradient(x,y,0,x,y,r*3.8)
- glow.addColorStop(0,c+'92');glow.addColorStop(1,c+'00');dot(x,y,r*3.8,glow)
+ pen.globalAlpha=i===selected||i===hover?1:Math.min(1,.85+z/840)
+ if(i===selected||i===hover){
+ const glow=pen.createRadialGradient(x,y,0,x,y,r*3)
+ glow.addColorStop(0,c+'70');glow.addColorStop(1,c+'00');dot(x,y,r*3,glow)
+ }
  let ball=pen.createRadialGradient(x-.32*r,y-.45*r,r*.04,x,y,r)
- ;[[0,'white'],[.27,c],[.78,isAlert(i)?'#b6320b':'#1266a4'],[.92,'#0e1527'],[1,c]].forEach(([a,b])=>ball.addColorStop(a,b))
+ ;[[0,'white'],[.27,c],[.78,isAlert(i)?'#e86743':'#8660da'],[.92,'#614994'],[1,c]].forEach(([a,b])=>ball.addColorStop(a,b))
  dot(x,y,r,ball)
  if(bank){pen.textAlign='center';pen.fillStyle='white';pen.font='bold 17px monospace';pen.fillText(shown[i][0],x,y+6)}
  if(i===selected||i===hover){

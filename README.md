@@ -8,10 +8,10 @@
 
 Download [index.html](index.html) using **Download raw file** and open it in a browser. All data needed for the demo is embedded. No server, account or API key is required.
 
-Drag the introductory particle globe to spin it, then choose **Explore the network**. The globe is decorative. The graph below uses the saved model outputs. Drag the network to orbit in three dimensions. The depth is illustrative and does not encode risk. Blue and orange spheres represent actual transactions, and moving dots indicate direction.
+Drag the introductory particle globe to spin it, then choose **Explore the network**. The globe is decorative. The graph below uses the saved model outputs. Drag the network to orbit in three dimensions. The spherical layout and background particles are illustrative. Position and depth do not encode risk or transaction amounts. Lavender and orange spheres represent actual transactions, and moving dots indicate direction.
 
 1. Start with step 36 and select transaction **200720749**. The GCN scores it close to 1.0 while the forest scores it 0.187. Its label is unknown, so neither prediction can be verified.
-2. Select a transaction from the GCN alert queue or use **Next alert**. **Isolate direct links** hides unrelated nodes. Compare each score against its own cutoff. The reset camera button restores the overview. Zoom centers on the selected transaction. Flow counts cover only the visible neighborhood. Orange marks GCN alerts and blue marks scores below the validation cutoff.
+2. Select a transaction from the GCN alert queue or use **Next alert**. **Isolate direct links** hides unrelated nodes. Compare each score against its own cutoff. The reset camera button restores the overview. Zoom centers on the selected transaction. Flow counts cover only the visible neighborhood. Orange marks GCN alerts and lavender marks scores below the validation cutoff.
 3. Hover over the timeline to inspect all 49 steps. Select any test bar to load its graph. For each test step, the explorer starts at the highest-scoring GCN node with 3–20 neighbors and follows up to four hops, capped at 80 nodes. These examples overrepresent alerts.
 4. Choose **Account rings** and select A, B or C to follow the timestamps of the outgoing transfers. Letters are aliases local to each group.
 
