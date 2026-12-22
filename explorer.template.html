@@ -60,6 +60,41 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 #desk .badge.cool{background:#2b2046;color:#d8ccff}#desk #trace:hover{background:#ebdfff}
 #explore .deskhead h2{font-weight:500;letter-spacing:-1.5px!important}#explore .deskhead h2 i{font:italic 1.12em Georgia;color:#bca6ff;letter-spacing:-1.7px}
 #bars button:nth-child(n+35){background:#ac97e4}#bars button.current{background:#ffac89}
+
+/* Match the explorer's editorial headings and outer grid. */
+#trend,#bench{margin:0 -3vw 18px;padding:21px 28px;background:#0f0e19;border:1px solid #2e293e;border-radius:16px;font:15px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.reportTitle{gap:6px 18px}
+.reportTitle h2{margin:0;font-size:clamp(25px,2.35vw,32px);font-weight:500;letter-spacing:-.045em;line-height:1.2}
+.reportTitle i{color:#bca6ff;font:italic 1.1em Georgia,serif;letter-spacing:-.045em}
+#trend .reportTitle span,#bench .reportTitle span{font-size:13px;color:#b7b0cb}
+#trend #bars{height:104px;gap:5px;margin:20px 0 9px;background:repeating-linear-gradient(to top,#bbaaff10 0 1px,transparent 1px 25%)}
+#trend #bars button{background:linear-gradient(#787491,#46435d);border-radius:4px 4px 1px 1px}
+#trend #bars button:nth-child(n+31){background:linear-gradient(#a299fb,#6555ad)}
+#trend #bars button:nth-child(n+35){background:linear-gradient(#d7baff,#9271cc)}
+#trend #bars button.current{background:#ffac89}
+#trend #bars button:is(:hover,:focus-visible){background:#fff}
+.phases{display:grid;grid-template-columns:repeat(49,minmax(0,1fr));gap:5px}
+#trend .phases span{grid-column:span 30;border-top:2px solid #696580;padding-top:6px;font-size:12px;color:#bab5cf}
+#trend .phases span:nth-child(2){grid-column:span 4;border-color:#a299fb;color:#b5affc}
+#trend .phases span:last-child{grid-column:span 15;border-color:#d7baff;color:#d7baff}
+#bench table{margin-top:15px;font-size:15px;table-layout:fixed}
+#bench th,#bench td{padding:11px 0;border-color:#2b273a}
+#bench th{font-size:13px;font-weight:500;color:#b0a9c5}
+#bench th:first-child{width:28%}
+#bench td b{font-weight:600;color:#d4bdff}
+#bench td:first-child{font-weight:500}
+#bench td:first-child:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#c4a4ff;margin-right:10px;vertical-align:2px}
+#bench tr:last-child td:first-child:before{background:#8881b0}
+#bench p{font-size:14px;line-height:1.5;border-top:1px solid #2b273a;padding-top:14px;margin:0;color:#b8b3c9}
+@media(max-width:780px){
+ #trend,#bench{padding:17px 14px}
+ #trend #bars,.phases{gap:2px}
+ #trend .phases span:nth-child(2){font-size:0}
+ #trend .phases span:nth-child(2):after{content:'Val';font-size:11px}
+ #bench table{font-size:12px}#bench th{font-size:11px}
+ #bench td:first-child:before{display:none}
+ #trend .reportTitle span,#bench .reportTitle span{font-size:12px}
+}
 </style><main><header><strong><svg class="brand" viewBox="0 0 34 36" fill="none" stroke="#c4afff" stroke-width="3"><path d="M17 2 32 10V24L17 34 2 25V10Z M24 14 17 10 9 15V21L17 26 25 21V18H17"/></svg>GraphGuard</strong><nav><a href="#explore" data-swap>Explorer</a><a href="#bench" data-swap>Benchmark</a><a href="https://github.com/vanshikar19/GraphGuard" data-swap>GitHub ↗</a></nav></header>
 <div class="intro"><canvas id="orb" aria-label="Decorative particle globe. Drag to spin."></canvas><div class="copy"><small>Bitcoin fraud detection</small><h1>Follow the<br><i>money.</i></h1><p>Trace Bitcoin transactions, compare two fraud models and inspect circular transfers between synthetic bank accounts.</p><a class="launch" href="#explore"><span data-swap style="color:inherit">Explore the network</span> ↘</a></div><div class="hint">✧ &nbsp; Drag to spin</div></div>
 <div class="numbers"><div>203,769<small>Transactions</small></div><div>234,355<small>Directed flows</small></div><div>4,545<small>Known illicit</small></div><div>49<small>Time steps</small></div></div>
@@ -73,7 +108,14 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 <aside id=info></aside>
 </section></div>
 
-<article id=trend><div class=row><em>Illicit labels by step</em><span id=detail></span></div><div id=bars></div><div class=row><span>01 — 30 · Train</span><span>31 — 34 · Validate</span><b>35 — 49 · Test</b></div></article><article id=bench><em>Elliptic / steps 35–49</em><h2>Model benchmark</h2><div id=stats></div></article>
+<article id=trend>
+<div class="row reportTitle"><h2>Illicit <i>transactions</i></h2><span id=detail></span></div>
+<div id=bars></div>
+<div class="phases"><span>Train</span><span>Validate</span><span>Test</span></div>
+</article>
+<article id=bench>
+<div class="row reportTitle"><h2>Model <i>benchmark</i></h2><span>Elliptic · Test steps 35–49</span></div>
+<div id=stats></div></article>
 <p>Research demo · Completed snapshots only. A flagged transaction or a circular transfer pattern warrants review and does not establish fraud.</p></main>
 <script>
 const models=MODELS, cases=CASEDATA, rings=RINGDATA, $=id=>document.getElementById(id),pick=$('pick'),plot=$('plot'),info=$('info')
