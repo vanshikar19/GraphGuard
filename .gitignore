@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+elliptic_bitcoin_dataset/
+HI-Small_Trans.csv
+*.zip
+.env
+

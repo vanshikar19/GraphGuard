@@ -1,0 +1,71 @@
+# GraphGuard
+
+**Can a model spot illicit Bitcoin transactions in later snapshots?** GraphGuard compares a two-layer graph convolutional network (GCN) with a Random Forest on Elliptic, then uses a separate rule to find circular transfers in synthetic bank data.
+
+[Run in Google Colab](https://colab.research.google.com/github/vanshikar19/GraphGuard/blob/main/GraphGuard.ipynb) · [Download the offline explorer](https://raw.githubusercontent.com/vanshikar19/GraphGuard/main/index.html) · [View the results](results/metrics.csv)
+
+## Try the explorer
+
+Download [index.html](index.html) using **Download raw file** and open it in a browser. All data needed for the demo is embedded. No server, account or API key is required.
+
+1. Start with step 36 and select transaction **200720749**. The GCN scores it close to 1.0 while the forest scores it 0.187. Its label is unknown, so neither prediction can be verified.
+2. Select **Next alert** to move between flagged nodes. Zoom centers on the selected transaction. Flow counts cover only the visible neighborhood. Orange marks GCN alerts and blue marks scores below the validation cutoff.
+3. Hover over the timeline to inspect all 49 steps. Select any test bar to load its graph. For each test step, the explorer starts at the highest-scoring GCN node with 3–20 neighbors and follows up to four hops, capped at 80 nodes. These examples overrepresent alerts.
+4. Choose **Account rings** and select A, B or C to follow the timestamps of the outgoing transfers. Letters are aliases local to each group.
+
+## Google Colab benchmark
+
+The test period contains **16,670 labeled transactions**, including **1,083 illicit**. Precision, recall and F1 refer to the illicit class. The explorer, models and [prediction file](results/scores.csv) all come from the same Colab run.
+
+| Model | Cutoff | Precision | Recall | F1 | True alerts | False alerts | Missed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest | 0.3333 | 84.83% | 72.30% | **0.7807** | 783 | 140 | 300 |
+| GCN | 0.7762 | 53.48% | 46.08% | 0.4950 | 499 | 434 | 584 |
+
+The forest found 284 more illicit transactions and raised 294 fewer false alerts. Both models had access to Elliptic’s neighborhood features. This comparison does not isolate the effect of message passing. A useful follow-up is to repeat it using only local features.
+
+### Design and leakage checks
+
+[Elliptic Bitcoin](https://www.kaggle.com/datasets/ellipticco/elliptic-data-set) contains 203,769 transaction nodes and 234,355 directed flows. After joining by transaction ID, 4,545 transactions are illicit, 42,019 are licit and 157,205 are unknown. Unknown nodes participate in graph propagation but never in supervision or scoring. Exported labels use 1 for illicit, 0 for licit and −1 for unknown.
+
+| Period | Steps | Licit | Illicit | Purpose |
+|---|---|---:|---:|---|
+| Training | 1–30 | 23,951 | 2,954 | Fit scaler and classifiers |
+| Validation | 31–34 | 2,481 | 508 | Choose GCN checkpoint and separate F1 cutoffs |
+| Test | 35–49 | 15,587 | 1,083 | Evaluate frozen decisions |
+
+- Exclude ID and time from the 165 input features. Verify every edge stays inside a snapshot. Only the GCN adds reverse edges for message passing.
+- Train the GCN with 64 hidden channels, ReLU, 35% dropout, weighted cross-entropy and Adam. Keep the best validation average precision over up to 100 epochs with patience 15. Fit 150 balanced bootstrap trees for the baseline.
+- Interpret scores as uncalibrated rankings. Completed snapshots can include downstream information unavailable at payment time. The benchmark cannot establish real-time performance or identify account owners.
+
+### Synthetic account loops
+
+Using [IBM AML-Data](https://github.com/IBM/AML-Data) and [Altman et al.](https://arxiv.org/abs/2306.16424), the independent screen reads the first million rows of [HI-Small](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml). Each account is keyed by bank and account ID. The rule requires three different accounts and strictly increasing transfer times along A → B → C → A within 72 hours. Self-transfers are excluded and rotations are deduplicated by account set.
+
+[Two distinct groups](results/rings.csv) matched. All three transfers in each retained example carried a laundering tag. Tags were checked after selection. This tiny sample cannot measure detection accuracy. The rule does not verify amount continuity, ownership or criminal intent. IBM data is synthetic and separate from the Bitcoin models.
+
+## Reproduce
+
+**Colab** — Open the notebook above and select **Runtime → Run all**. The last cell downloads a ZIP. If Kaggle blocks anonymous requests, upload the Elliptic archive as `data.zip` and the extracted `HI-Small_Trans.csv` in Colab Files. Start from a fresh runtime. Replace the contents of `results/` with the exported files before rebuilding the explorer.
+
+**Local** — Use Python 3.12 in a fresh virtual environment and run these commands from the repository root. Training replaces the checked-in run, so use a clean working copy.
+
+```sh
+python -m pip install -r requirements.txt
+python train.py
+python verify.py
+python render.py
+```
+
+To check the published run without retraining, run just `python verify.py` and `python render.py`. Both use only the standard library. The verifier recomputes confusion counts and metrics from the scores, checks graph nodes against predictions and validates cycle timing.
+
+The [local CPU run](local_metrics.csv) used the versions in requirements.txt and produced F1 of 0.8120 (forest) and 0.4925 (GCN). Colab used scikit-learn 1.6.1, while local training used 1.10.0. Seed 42 is fixed. Library and runtime differences can change fitted models and thresholds. The exact cause of the gap has not been isolated.
+
+## Artifacts
+
+- [Notebook](GraphGuard.ipynb) and [Python script](train.py) cover preprocessing, EDA, training, evaluation and the independent cycle search.
+- [Training history](results/training.csv), [label counts](results/timeline.csv) and [neighborhoods](results/cases.json) support the analysis. Open the Plotly [network](results/network.html) and [timeline](results/timeline.html) locally.
+- [GCN state dictionary](results/gcn.pt) uses the architecture in the notebook. [Joblib archive](results/preprocessing_rf.joblib) holds the fitted scaler and forest as a tuple. Load only trusted files and match the training version of scikit-learn. The local requirements are for retraining.
+- [Explorer template](explorer.template.html) and [renderer](render.py) build the self-contained interface. The motion and interaction references were [Fancy Components](https://fancycomponents.dev/), [ThreeUI](https://threeui.com/) and [FeralUI](https://feralui.dev/). The implementation uses SVG, CSS and JavaScript.
+
+Original dataset archives are excluded. See the respective dataset pages for terms. IBM publishes the synthetic data under [CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/).
