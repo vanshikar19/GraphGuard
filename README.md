@@ -10,11 +10,33 @@
 
 1. Choose or drop a UTF-8 file with a header, up to 5 MB, 100 columns and 10,000 data rows. Commas, tabs and semicolons are supported.
 2. Map sender, receiver, timestamp and positive amount. Use unique account IDs across banks. Use YYYY-MM-DD HH:mm or ISO 8601 with a time. Times with no offset are treated as UTC. Map currency for mixed-currency files. An optional amount cutoff applies independently to each currency.
-3. Choose **Analyze transfers**. Inspect the arrows for a candidate ring and select each leg to see its source record. Filter by reason and export JSON for further review. Clear the file to reset.
+3. Choose **Run GNN + rules**. Review every transfer in descending score order, or filter to **GNN alert**. Inspect the arrows for a candidate ring and select each leg to see its source record. Filter by reason and export JSON for further review. Clear the file to reset.
 
 The [scanner](scanner.js) checks strictly ordered, same-currency cycles of 3–6 accounts within 72 hours, 90–100% forwarding to a third account within 24 hours, five distinct senders or recipients within an hour, self-transfers and an optional amount threshold. Fan counts include all currencies. Repeated records count as separate transfers. The scanner displays one loop per account set and currency. If 500 groups or 1.5 million search steps are reached, the interface labels results as partial. Invalid records are skipped with reasons. Counts refer to this file only.
 
 These are screening rules. A match cannot establish fraud, and no matches cannot rule it out. The Elliptic models require 165 specific features absent from ordinary bank transfers. Their benchmark metrics do not apply to uploads. Run `node scanner.test.js` to check the scanner, and rebuild the offline page with `python render.py` after changing the scripts.
+
+## Two trained models for uploads
+
+Both modes run [inference](inference.js) inside a browser worker with bundled parameters. Scores are uncalibrated. Model alerts and separately computed ring candidates are review cues, not fraud determinations. There is no automatic substitution of rule scores for model outputs.
+
+**Account transfers** use [TransferNet](train_upload.py), a PyTorch message-passing network trained locally on IBM HI-Small. Each UTC day in a file forms an account graph. Each edge starts with log payment amount, self-transfer and whole-amount indicators, and the log in/out degrees of both endpoints. A learned 12-dimensional message travels from each transfer to its endpoint accounts. Each account aggregates incoming and outgoing messages separately. A 24-unit edge classifier reads the original message and all four endpoint means. IDs identify graph connections only. The model uses nominal amounts without exchange-rate conversion. Missing history, currency differences and graph size can shift scores.
+
+For training, each date was sorted and split into graphs of at most 10,000 positive transfers. September 1–5, 2022 supplied 2,766,832 training edges, September 6–7 supplied 964,840 validation edges, and the remaining dates supplied 1,346,673 test edges. An epoch was selected by validation average precision, then the cutoff by validation F1. The [test results](results/transfer_metrics.json) were 24.73% precision, 14.93% recall and 0.1862 F1 at a 0.5732 cutoff. The model missed 1,829 of 2,150 tagged transfers. This is an experimental retrospective screen with no validation on real customer uploads. Each score can use other activity later in the same day. The 15-row sample illustrates a rule-detected loop with no GNN alerts.
+
+**Bitcoin features** use the original [Colab GCN](results/gcn.pt). Choose raw, headerless Elliptic features (transaction ID, integer step, 165 numeric columns in original order) and a CSV with the header `txId1,txId2`. Supply a complete snapshot, up to 10,000 nodes / 50 MB and 300,000 edge rows / 12 MB. The scanner scales using the training-only scaler, symmetrizes and deduplicates links, adds self-loops, and applies both normalized GCN layers. Dropping nodes changes neighborhoods. External links are counted and ignored. Only the account-transfer mode searches for account rings.
+
+The offline page already includes the two models. To reproduce the upload pipeline with the extracted datasets, Python environment below and Node.js, run from the project directory:
+
+```sh
+python train_upload.py HI-Small_Trans.csv
+python export_elliptic.py elliptic_bitcoin_dataset
+python check_inference.py elliptic_bitcoin_dataset
+node scanner.test.js
+python render.py
+```
+
+[Parity checks](check_inference.py) compare the sample against the PyTorch checkpoint and all of step 49 against the published Colab predictions. The published runs agreed within 0.000001. Training the additional model is independent of the original notebook.
 
 ## Try the explorer
 

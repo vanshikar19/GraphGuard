@@ -1,0 +1,31 @@
+"""Compare browser inference with saved Colab predictions and a PyTorch forward pass."""
+import csv,json,subprocess,sys
+from train_upload import batch, TransferNet, torch, np, pd, out
+from pathlib import Path
+folder=out.parent
+native=Path(sys.argv[1])
+def check(job,truth):
+    js="""global.scanTransfers=require('./scanner').scanTransfers;
+    const input=JSON.parse(require('fs').readFileSync(0,'utf8'));
+    input.model=require('./results/'+input.format+'_model.json');
+    const result=require('./inference').inferGraph(input);
+    process.stdout.write(JSON.stringify(result.events.map(e=>e.score)))"""
+    pred=json.loads(subprocess.check_output(['node','-e',js],input=json.dumps(job).encode(),cwd=folder))
+    err=np.abs(np.array(pred)-truth).max()
+    print(job['format'],len(pred),'max error',err)
+    assert err<1e-4
+
+rows=list(csv.reader((folder/'sample.csv').open()))[1:]
+a,b,v=[np.array([r[i] for r in rows]) for i in (1,2,3)]
+model=TransferNet()
+model.load_state_dict(torch.load(out/'transfer.pt',weights_only=True,map_location='cpu'))
+with torch.no_grad():
+    truth=model(*batch(a,b,v.astype(float),np.zeros(len(a)))[:-1]).sigmoid().numpy()
+check(dict(format='transfer',rows=rows,columns=[1,2,0,3,4],limit=0),truth)
+f=pd.read_csv(native/'elliptic_txs_features.csv',header=None,dtype=str)
+f=f[f[1]=='49']
+edges=pd.read_csv(native/'elliptic_txs_edgelist.csv',dtype=str)
+edges=edges[edges.txId1.isin(f[0])]
+truth=pd.read_csv(out/'scores.csv',index_col=0).loc[f[0].astype(int),'GCN'].to_numpy()
+check(dict(format='elliptic',rows=f.values.tolist(),edges=edges.values.tolist()),truth)
+
