@@ -1,6 +1,6 @@
 """Compare browser inference with saved Colab predictions and a PyTorch forward pass."""
 import csv,json,subprocess,sys
-from train_upload import batch, TransferNet, torch, np, pd, out
+from train_upload import features, without, TransferNet, torch, np, pd, out
 from pathlib import Path
 folder=out.parent
 native=Path(sys.argv[1])
@@ -19,9 +19,14 @@ rows=list(csv.reader((folder/'sample.csv').open()))[1:]
 a,b,v=[np.array([r[i] for r in rows]) for i in (1,2,3)]
 model=TransferNet()
 model.load_state_dict(torch.load(out/'transfer.pt',weights_only=True,map_location='cpu'))
-with torch.no_grad():
-    truth=model(*batch(a,b,v.astype(float),np.zeros(len(a)))[:-1]).sigmoid().numpy()
-check(dict(format='transfer',rows=rows,columns=[1,2,0,3,4],limit=0),truth)
+for enriched in [False,True]:
+    values=[r+['ACH' if i%2 else 'Wire'] for i,r in enumerate(rows)]
+    t=pd.to_datetime([r[0] for r in rows])
+    x=torch.tensor(features(a,b,v.astype(float),np.array(t.hour*60+t.minute,dtype=int),
+                            np.array([r[5]=='ACH' for r in values],float)))
+    with torch.no_grad():
+        truth=model(x if enriched else without(x)).sigmoid().numpy()
+    check(dict(format='transfer',rows=values,columns=[1,2,0,3,4,5 if enriched else -1],limit=0),truth)
 f=pd.read_csv(native/'elliptic_txs_features.csv',header=None,dtype=str)
 f=f[f[1]=='49']
 edges=pd.read_csv(native/'elliptic_txs_edgelist.csv',dtype=str)

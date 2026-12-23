@@ -27,3 +27,25 @@ const html=require('fs').readFileSync(__dirname+'/index.html','utf8')
 for(const part of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(part[1])
 assert.ok(html.includes('Scan your CSV'))
 console.log('Scanner checks passed')
+
+// Exercise both input modes, including the fallback for an unknown payment method.
+global.scanTransfers=scanTransfers
+const infer=require('./inference').inferGraph
+const model=require('./results/transfer_model.json')
+const score=rows=>infer({rows,model,format:'transfer',columns:[1,2,0,3,4,5]})
+const standard=score(sample.map(r=>[...r,'']))
+const formatted=score(sample.map(r=>[...r,'ACH']))
+assert.equal(standard.usesPaymentFormat,false)
+assert.equal(formatted.usesPaymentFormat,true)
+assert.equal(formatted.threshold,model.formatThreshold)
+assert.equal(standard.threshold,model.threshold)
+assert.deepEqual(standard.cases,formatted.cases)
+assert.notEqual(standard.events[0].score,formatted.events[0].score)
+for(const run of [standard,formatted]){
+  for(const e of run.events){
+    assert(Number.isFinite(e.score))
+    assert.equal(e.gnnAlert,e.score>=run.threshold)
+  }
+}
+assert.equal(score(sample.map((r,i)=>[...r,i?'ACH':'unknown'])).formatFallback,true)
+console.log('Both model modes and fallback passed')

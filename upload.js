@@ -5,8 +5,8 @@
  const weights=WEIGHT_DATA
  const status=msg=>el('scanStatus').textContent=msg
  let rows=[],task=null,results=null,page=0,generation=0,byRecord=new Map()
- const labels=['Sender','Receiver','Timestamp','Amount','Currency (optional)']
- const aliases=[['sender','from','fromaccount','source','senderid','accountfrom','sourceaccount','origaccount','nameorig','payer','fromaccountid','senderaccount'],['receiver','to','toaccount','target','receiverid','destination','destinationaccount','recipient','namedest','payee','toaccountid','receiveraccount'],['timestamp','time','datetime','date','transactiontime','transactiondate','createdat'],['amount','value','amountpaid','transactionamount','paymentamount'],['currency','currencycode','paymentcurrency']]
+ const labels=['Sender','Receiver','Timestamp','Amount','Currency (optional)','Payment format (optional)']
+ const aliases=[['sender','from','fromaccount','source','senderid','accountfrom','sourceaccount','origaccount','nameorig','payer','fromaccountid','senderaccount'],['receiver','to','toaccount','target','receiverid','destination','destinationaccount','recipient','namedest','payee','toaccountid','receiveraccount'],['timestamp','time','datetime','date','transactiontime','transactiondate','createdat'],['amount','value','amountpaid','transactionamount','paymentamount'],['currency','currencycode','paymentcurrency'],['paymentformat','paymentmethod','paymenttype','transfermethod']]
  const stamp=e=>new Date(e.t).toISOString().replace('T',' ').slice(0,19)
  const money=e=>e.raw+' '+e.unit
  function download(data,type,name){
@@ -34,7 +34,7 @@
      labels.forEach((label,j)=>{
        const wrap=document.createElement('label'),select=document.createElement('select')
        wrap.textContent=label;select.id='field'+j
-       select.add(new Option(j===4?'Single currency':'Select column','-1'))
+       select.add(new Option(j===4?'Single currency':j===5?'No payment format':'Select column','-1'))
        header.forEach((v,i)=>select.add(new Option((i+1)+' · '+v.slice(0,60),String(i))))
        select.value=String(header.findIndex(h=>aliases[j].includes(h.toLowerCase().replace(/[^a-z0-9]/g,''))))
        select.onchange=invalidate;wrap.append(select);el('fields').append(wrap)
@@ -57,7 +57,7 @@
  function run(){
    invalidate()
    const columns=labels.map((_,i)=>Number(el('field'+i).value))
-   if(columns.slice(0,4).includes(-1)||new Set(columns).size!==5)return status('Choose different columns for sender, receiver, timestamp, amount and optional currency.')
+   if(columns.slice(0,4).includes(-1)||new Set(columns.filter(i=>i>=0)).size!==columns.filter(i=>i>=0).length)return status('Choose different columns for sender, receiver, timestamp, amount and optional fields.')
    const limit=Number(el('amountLimit').value)
    if(!el('amountLimit').checkValidity()||!Number.isFinite(limit)||limit<0)return status('Enter a valid nonnegative threshold.')
    execute({format:'transfer',rows,columns,limit})
@@ -110,7 +110,7 @@
    el('timeCol').textContent=btc?'Time step':'Time (UTC)'
    el('idCol').textContent=btc?'Transaction ID':'Sender → Receiver'
    el('amtCol').textContent=btc?'Neighbors':'Amount'
-   el('modelReport').textContent=results.model+' · Alert cutoff '+results.threshold.toFixed(4)+' · Scores are uncalibrated.'+(btc?' '+results.links+' graph links. '+results.outside+' external links ignored.':' GNN alerts are independent of rule matches. Synthetic test recall 14.9%.')
+   el('modelReport').textContent=results.model+' · Alert cutoff '+results.threshold.toFixed(4)+' · Scores are uncalibrated.'+(btc?' '+results.links+' graph links. '+results.outside+' external links ignored.':(results.usesPaymentFormat?' Payment format included.':results.formatFallback?' Unknown or missing payment formats. Using standard mode for the entire file.':' Standard mode without payment format.')+' Rule matches are separate.')
    el('totals').innerHTML=[['Transfers checked',events.length],['GNN alerts',events.filter(e=>e.gnnAlert).length],...(btc?[]:[['Transfers matching rules',events.filter(e=>e.flags.some(f=>f!=='GNN alert')).length],['Candidate rings',cases.length]])].map(([l,n])=>'<div>'+l+'<b>'+n.toLocaleString()+'</b></div>').join('')
    el('report').hidden=false;el('ringPanel').hidden=!cases.length
    cases.forEach((ids,i)=>el('ringPick').add(new Option('Ring '+(i+1)+' · '+ids.length+' accounts',String(i))))
