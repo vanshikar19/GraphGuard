@@ -12,11 +12,13 @@ def rows(name):
 page = (root / 'explorer.template.html').read_text(encoding='utf8')
 cases = json.loads((data/'cases.json').read_text())
 cases.sort(key=lambda c:c['step'])
-metrics = rows('metrics.csv') + rows('residual_metrics.csv')
+# Explorer order is active GCN, forest, original GCN.
+metrics = rows('residual_metrics.csv') + rows('metrics.csv')[::-1]
 residual = {r['txId']:float(r['score']) for r in rows('residual_scores.csv')}
 for case in cases:
     for node in case['nodes']:
-        node.append(residual[str(node[0])])
+        node.append(node[2])
+        node[2] = residual[str(node[0])]
 for token, obj in [('EXPLANATIONS',json.loads((data/'explanations.json').read_text())),('PATTERNS',json.loads((data/'patterns.json').read_text())),('CASEDATA',cases),('RINGDATA',rows('rings.csv')),('MODELS',metrics),('TIMELINE',rows('timeline.csv'))]:
     page = page.replace(token,json.dumps(obj).replace('<',r'\u003c'))
 engine = (root/'scanner.js').read_text(encoding='utf8')+'\n'+(root/'inference.js').read_text(encoding='utf8')

@@ -116,9 +116,9 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 <div class="numbers"><div>203,769<small>Transactions</small></div><div>234,355<small>Directed flows</small></div><div>4,545<small>Known illicit</small></div><div>49<small>Time steps</small></div></div>
 <article class="lab" id="scan">
 <div class="reportTitle row"><h2>Scan your <i>transfers</i></h2><span>Local analysis · No server upload</span></div>
-<div class="row" id="modelLine"><label>Input type　<select id="modelChoice"><option value="transfer">Account transfers · TransferNet v2</option><option value="elliptic">Bitcoin features · Elliptic GCN</option></select></label><span>Trained weights · Runs in your browser</span></div>
+<div class="row" id="modelLine"><label>Input type　<select id="modelChoice"><option value="transfer">Account transfers · TransferNet v2</option><option value="elliptic">Bitcoin features · Elliptic Residual GCN</option></select></label><span>Trained weights · Runs in your browser</span></div>
 <div id="ellInputs" hidden>
-<p>Use a complete Elliptic time step. The original Colab GCN requires transaction IDs, time steps and all 165 original features in order. Select the raw headerless features CSV and an edge list with txId1,txId2 headers. Links outside the uploaded nodes are ignored. Missing neighbors may change predictions.</p>
+<p>Use a complete Elliptic time step. The residual GCN requires transaction IDs, time steps and all 165 original features in order. Select the raw headerless features CSV and an edge list with txId1,txId2 headers. Links outside the uploaded nodes are ignored. Missing neighbors may change predictions.</p>
 <div class="row"><label>Features · up to 10,000 rows<input id="featFile" type="file" accept=".csv"></label><label>Edges · up to 300,000 rows<input id="edgeFile" type="file" accept=".csv"></label><button id="ellRun">Score Bitcoin graph →</button><button id="ellClear">Clear files</button></div>
 <p>Use a subset of the original feature file (up to 50 MB) and an edge list up to 12 MB. No account-level ring search runs in this mode.</p></div>
 <div id="transferInputs">
@@ -152,7 +152,7 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 <article id="why" class="lab">
 <div class="reportTitle row"><h2>What changed the <i>score?</i></h2><span id="targetTx"></span></div>
 <div class="row"><p id="interpret"></p><button id="flip">Show a neighbor that changes the decision →</button></div><div id="effects"></div>
-<details><summary>How to read these results</summary><p>Each row is a separate rerun of the GCN. A feature is replaced by its training mean, or a neighbor’s entire feature vector is replaced by the training means. The links stay fixed. The table shows the largest absolute changes for each group across the full snapshot, including neighbors outside the displayed sample. Changes cannot be added together. Feature numbers follow the anonymous Elliptic columns after ID and time. These tests explain model sensitivity, not the cause of a transaction.</p></details>
+<details><summary>How to read these results</summary><p>Each row is a separate rerun of the residual GCN. A feature is replaced by its training mean, or a neighbor’s entire feature vector is replaced by the training means. The links stay fixed. The table shows the largest absolute changes for each group across the full snapshot, including neighbors outside the displayed sample. Changes cannot be added together. Feature numbers follow the anonymous Elliptic columns after ID and time. These tests explain model sensitivity, not the cause of a transaction.</p></details>
 </article>
 <article id="replay" class="lab">
 <div class="reportTitle row"><h2>Transfer <i>replay</i></h2><span>IBM HI-Small · 1,000,000 synthetic transfers</span></div>
@@ -175,7 +175,7 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 <p>Research demo · Completed snapshots only. A flagged transaction or a circular transfer pattern warrants review and does not establish fraud.</p></main>
 <script>
 const models=MODELS, cases=CASEDATA, rings=RINGDATA, $=id=>document.getElementById(id),pick=$('pick'),plot=$('plot'),info=$('info')
-$('stats').innerHTML='<table><tr><th>Model<th>Precision<th>Recall<th>F1<th>False alerts</tr>'+[...models].reverse().map(m=>'<tr><td>'+m.model+'<td>'+(100*m.precision).toFixed(2)+'%<td>'+(100*m.recall).toFixed(2)+'%<td><b>'+Number(m.F1).toFixed(3)+'</b><td>'+m.FP+'</tr>').join('')+'</table><p>Of '+(+models[0].TP + +models[0].FN).toLocaleString()+' known illicit transactions, Random Forest caught '+models[1].TP+', the residual GCN caught '+models[2].TP+' and the original GCN caught '+models[0].TP+'. All thresholds were selected on validation data.</p>'
+$('stats').innerHTML='<table><tr><th>Model<th>Precision<th>Recall<th>F1<th>False alerts</tr>'+[...models].reverse().map(m=>'<tr><td>'+m.model+'<td>'+(100*m.precision).toFixed(2)+'%<td>'+(100*m.recall).toFixed(2)+'%<td><b>'+Number(m.F1).toFixed(3)+'</b><td>'+m.FP+'</tr>').join('')+'</table><p>Of '+(+models[0].TP + +models[0].FN).toLocaleString()+' known illicit transactions, Random Forest caught '+models[1].TP+', the residual GCN caught '+models[0].TP+' and the original GCN caught '+models[2].TP+'. All thresholds were selected on validation data.</p>'
 const timeline=TIMELINE,peak=Math.max(...timeline.map(d=>+d.Illicit))
 function detail(i){
  const d=timeline[i]
@@ -207,7 +207,7 @@ function explainNode(n){
  const d=explanations[n[0]],score=n[2],limit=+models[0].threshold
  const changed=v=>(score>=limit)!==(v>=limit)
  const count=[...d.features,...d.neighbors].filter(row=>changed(row[1])).length
- $('targetTx').textContent='Step '+cases[+pick.value].step+' · TX '+n[0]+'  ·  GCN '+score.toFixed(5)+'  ·  cutoff '+limit.toFixed(5)
+ $('targetTx').textContent='Step '+cases[+pick.value].step+' · TX '+n[0]+'  ·  Residual GCN '+score.toFixed(5)+'  ·  cutoff '+limit.toFixed(5)
  $('interpret').textContent='Tested 165 features and '+d.degree+' direct neighbors, one at a time. '+(count?'Highlighted rows change the alert decision.':'None of the changes shown crosses the alert cutoff.')
  $('effects').innerHTML=['features','neighbors'].map((key,k)=>'<table><thead><tr><th scope="col">'+(k?'Neighbor masked':'Feature masked')+'</th><th>New score</th><th>Change</th></tr></thead><tbody>'+d[key].map(([id,v])=>{
  const delta=v-score
@@ -289,7 +289,7 @@ function loadScene(){
  $('trend').hidden=bank
  if(!bank){detail(c.step-1);Array.from($('bars').children).forEach((el,i)=>el.classList.toggle('current',i===c.step-1))}
  alerts=shown.map((n,i)=>i).filter(i=>bank||isAlert(i)).sort((a,b)=>bank?a-b:shown[b][2]-shown[a][2])
- $('queueTitle').textContent=bank?'Transfers':'GCN alerts'
+ $('queueTitle').textContent=bank?'Transfers':'Residual GCN alerts'
  $('count').textContent=alerts.length
  $('caption').textContent=bank?'IBM / SYNTHETIC   ·   72 HOUR WINDOW':'ELLIPTIC   /   '+shown.length+' NODES   ·   '+links.length+' FLOWS'
  $('legend').innerHTML=bank?'A → B → C → A':'<span style="color:'+hot+'">● Alert</span>　<span style="color:'+ice+'">● Below cutoff</span>　Drag to orbit'
@@ -319,7 +319,7 @@ function loadScene(){
  layout.sort((a,b)=>Math.atan2(a[1],a[0])-Math.atan2(b[1],b[0]))
  cloud=[];ids.forEach((id,i)=>cloud[id]=layout[i])
  }
- hover=-1;selected=0;resetCamera()
+ hover=-1;selected=alerts[0]??0;resetCamera()
 }
 function draw(k){
  selected=k;hover=-1;info.scrollTop=0
@@ -327,13 +327,14 @@ function draw(k){
  for(const btn of $('queue').children)btn.classList.toggle('chosen',+btn.dataset.i===k)
  const gauge=(v,i)=>'<div class=gauge><div class=dial style="--v:'+v*100+'%;--c:'+(v>=+models[i].threshold?hot:ice)+'">'+v.toFixed(3)+'</div>'+models[i].model+'<span>cut '+Number(models[i].threshold).toFixed(3)+'</span></div>'
  info.innerHTML=bank?'<small>Transfer 0'+(k+1)+' / 03</small><h2>'+n[0]+' → '+shown[(k+1)%3][0]+'</h2><p>'+n[1]+'</p><hr><span class=badge>'+rings[pick.value].tagged+' of 3 transfers tagged</span><p>Three transfers formed a closed loop within 72 hours. The rule checks direction and time. It cannot show whether the same funds circulated.</p>':
- '<small>Transaction inspector</small><h2>#'+n[0]+'</h2><div class="badge '+(a||b?'':'cool')+'">'+(a!==b?'GCN and RF disagree':a?'GCN and RF flagged':'GCN and RF below cutoff')+'</div><p>Dataset label · '+['Unknown','Licit','Illicit'][n[1]+1]+'</p><hr><small>Illicit scores</small><div class=gauges>'+gauge(n[2],0)+gauge(n[3],1)+'</div><p>Residual GCN · <b>'+n.at(-1).toFixed(3)+'</b> · '+(n.at(-1)>=+models[2].threshold?'Flagged':'Below cutoff')+' (cut '+Number(models[2].threshold).toFixed(3)+')</p><div class=edgeStats>'+['Inbound','Outbound'].map((name,i)=>'<div>'+name+'<b>'+links.filter(e=>e[1-i]===k).length+'</b></div>').join('')+'</div><button id=trace>'+(focusOnly?'Restore all nodes':'Isolate direct links')+'</button>'
+ '<small>Transaction inspector</small><h2>#'+n[0]+'</h2><div class="badge '+(a||b?'':'cool')+'">'+(a!==b?'GCN and RF disagree':a?'GCN and RF flagged':'GCN and RF below cutoff')+'</div><p>Dataset label · '+['Unknown','Licit','Illicit'][n[1]+1]+'</p><hr><small>Illicit scores</small><div class=gauges>'+gauge(n[2],0)+gauge(n[3],1)+'</div><p>Original GCN · <b>'+n.at(-1).toFixed(3)+'</b> · '+(n.at(-1)>=+models[2].threshold?'Flagged':'Below cutoff')+' (cut '+Number(models[2].threshold).toFixed(3)+')</p><div class=edgeStats>'+['Inbound','Outbound'].map((name,i)=>'<div>'+name+'<b>'+links.filter(e=>e[1-i]===k).length+'</b></div>').join('')+'</div><button id=trace>'+(focusOnly?'Restore all nodes':'Isolate direct links')+'</button>'
  info.innerHTML+='<button id=next '+(!alerts.length?'disabled':'')+'>'+(bank?'Next transfer':'Next alert')+'　→</button><p>'+(bank?'Letters are aliases for this group.':'Counts cover sampled flows. Scores are uncalibrated.')+'</p>'
  explainNode(n)
- info.innerHTML+='<a id="whyLink" href="'+(bank?'#replay':'#why')+'">'+(bank?'Explore transfer patterns':'Explain this GCN score')+' ↘</a>'
+ info.innerHTML+='<a id="whyLink" href="'+(bank?'#replay':'#why')+'">'+(bank?'Explore transfer patterns':'Explain residual GCN score')+' ↘</a>'
  if(!bank&&info.querySelector)info.querySelector('.gauges')?.after($('whyLink'))
  if(!bank)$('trace').onclick=()=>{focusOnly=!focusOnly;zoom=1;draw(k)}
- $('next').onclick=()=>{draw(alerts[(alerts.indexOf(k)+1)%alerts.length]);$('queue').querySelector('.chosen')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+ $('next').disabled=!alerts.length
+ $('next').onclick=()=>{if(!alerts.length)return;draw(alerts[(alerts.indexOf(k)+1)%alerts.length]);$('queue').querySelector('.chosen')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 }
 function paint(time){
  const W=plot.clientWidth,H=plot.clientHeight

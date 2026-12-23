@@ -44,16 +44,16 @@ function inferGraph(job){
     const x=rows.map((r,i)=>m.mean.map((u,k)=>{
       const s=r[k+2],v=Number(s)
       if(!s||!Number.isFinite(v)||Math.abs(v)>1e12)throw Error('Invalid feature F'+(k+1)+' at row '+(i+1))
-      return (v-u)/m.scale[k]
+      return Math.max(-5,Math.min(5,(v-u)/m.scale[k]))
     }))
-    // D^-1/2 (A+I) D^-1/2, applied separately before each affine layer.
-    const h=aggregate(x).map(v=>dense(v,'first',true))
-    aggregate(h).forEach((v,i)=>{
-      const logits=dense(v,'last',false)
+    // Preserve the direct input alongside its normalized one-hop neighborhood.
+    aggregate(x).forEach((v,i)=>{
+      const h=dense(x[i].concat(Array.from(v)),'0',true)
+      const logit=dense(dense(h,'3',true),'6')[0]
       events[i].neighbors=adj[i].size-1
-      attach(events[i],sigmoid(logits[1]-logits[0]))
+      attach(events[i],sigmoid(logit))
     })
-    return {events,bad:[],cases:[],links,outside,truncated:false,model:'Elliptic GCN',threshold:m.threshold}
+    return {events,bad:[],cases:[],links,outside,truncated:false,model:'Elliptic Residual GCN',threshold:m.threshold}
   }
   const result=scanTransfers(job)
   const formatIndex=job.columns[5]??-1

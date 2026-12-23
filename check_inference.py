@@ -31,6 +31,6 @@ f=pd.read_csv(native/'elliptic_txs_features.csv',header=None,dtype=str)
 f=f[f[1]=='49']
 edges=pd.read_csv(native/'elliptic_txs_edgelist.csv',dtype=str)
 edges=edges[edges.txId1.isin(f[0])]
-truth=pd.read_csv(out/'scores.csv',index_col=0).loc[f[0].astype(int),'GCN'].to_numpy()
+truth=pd.read_csv(out/'residual_scores.csv',index_col=0).loc[f[0].astype(int),'score'].to_numpy()
 check(dict(format='elliptic',rows=f.values.tolist(),edges=edges.values.tolist()),truth)
 

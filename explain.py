@@ -6,16 +6,14 @@ import pandas as pd
 import torch
 from scipy.sparse import csr_matrix, diags
 from scipy.special import expit
-from sklearn.preprocessing import StandardScaler
+import sys
 
 def explain(data, out):
     f = pd.read_csv(data/'elliptic_txs_features.csv', header=None, index_col=0,
                     dtype={i:'float32' for i in range(2,167)})
-    labels = pd.read_csv(data/'elliptic_txs_classes.csv', index_col=0)['class'].reindex(f.index)
-    train = (f[1]<=30) & labels.isin(['1','2'])
-    scale = StandardScaler().fit(f.loc[train,2:])
+    state = torch.load(out/'residual.pt', map_location='cpu', weights_only=True)
     f = f.loc[f[1]>34]
-    x = scale.transform(f.loc[:,2:]).astype(float)
+    x = ((f.loc[:,2:].to_numpy()-state['mean'].numpy())/state['scale'].numpy()).clip(-5,5)
     edges = pd.read_csv(data/'elliptic_txs_edgelist.csv')
     u,v = [f.index.get_indexer(edges[c]) for c in edges]
     keep = u>=0
@@ -26,15 +24,15 @@ def explain(data, out):
     A.data[:] = 1
     D = diags(np.asarray(A.sum(1)).ravel()**-.5)
     A = (D @ A @ D).tocsr()
-    weights = torch.load(out/'gcn.pt', map_location='cpu', weights_only=True)
-    W,b,V,c = [weights[k].numpy().astype(float) for k in
-               ['first.lin.weight','first.bias','last.lin.weight','last.bias']]
-    z = x @ W.T
-    h = A @ z + b
-    margin = V[1]-V[0]
-    offset = c[1]-c[0]
-    base = expit(A @ (np.maximum(h,0) @ margin) + offset)
-    saved = pd.read_csv(out/'scores.csv',index_col=0).loc[f.index,'GCN'].to_numpy()
+    w = {k:v.numpy().astype(float) for k,v in state['weights'].items()}
+    U,W = np.split(w['0.weight'].T,2)
+    z = x @ W
+    h = x @ U + A @ z + w['0.bias']
+    def classify(hidden):
+        second = np.maximum(hidden,0) @ w['3.weight'].T + w['3.bias']
+        return expit(np.maximum(second,0) @ w['6.weight'][0] + w['6.bias'][0])
+    base = classify(h)
+    saved = pd.read_csv(out/'residual_scores.csv',index_col=0).loc[f.index,'score'].to_numpy()
     err = np.abs(base-saved).max()
     print('Max absolute score error',err,flush=True)
     assert err < 1e-4
@@ -44,29 +42,19 @@ def explain(data, out):
             i = f.index.get_loc(tx)
             ids = A[i].indices
             a = A[i].data
-            # Only hidden rows in this receptive field feed the selected output.
-            def score(changes):
-                return expit((np.maximum(h[ids]-changes,0) @ margin) @ a + offset)
             def top(values, names):
                 order = np.argsort(-np.abs(base[i]-values))[:3]
                 return [[int(names[j]),float(values[j])] for j in order]
-            features = []
-            for start in range(0,165,16):
-                block = slice(start,start+16)
-                delta = x[i,block,None]*W.T[block]
-                features.extend(score(a[None,:,None]*delta[:,None,:]))
-            neighbors = ids[ids!=i]
-            masked = []
-            local = A[ids]
-            for start in range(0,len(neighbors),16):
-                batch = neighbors[start:start+16]
-                coeff = local[:,batch].toarray().T
-                masked.extend(score(coeff[:,:,None]*z[batch,None,:]))
+            # A feature mask affects the direct path and the self-loop.
+            features = classify(h[i] - x[i,:,None]*(U + A[i,i]*W))
+            other = ids!=i
+            neighbors = ids[other]
+            masked = classify(h[i] - a[other,None]*z[neighbors])
             results[tx] = dict(features=top(features,range(1,166)),
                                neighbors=top(masked,f.index[neighbors]),degree=len(neighbors))
     (out/'explanations.json').write_text(json.dumps(results))
     print(len(results),'transactions explained')
 
 if __name__=='__main__':
-    explain(Path('elliptic_bitcoin_dataset'),Path('results'))
+    explain(Path(sys.argv[1] if len(sys.argv)>1 else 'elliptic_bitcoin_dataset'),Path(__file__).parent/'results')
 

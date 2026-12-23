@@ -37,19 +37,19 @@ The original and standard modes use the same input columns. The last row uses ad
 **Sensitivity checks.** Regrouping the same held-out transfers into graphs of up to 1,000 rows without recalibration reduced precision/recall to 32.67%/31.12% in standard mode and 49.04%/51.35% with payment format. The last eight dates are unusually sparse and contain 655 tagged transfers among 1,108 payments. See the [separate September 8–10 comparison](results/transfer_sept8_10.json) for the effect of excluding those dates.
  Excluding those dates, the original model achieved 22.28% precision and 18.73% recall, v2 standard reached 33.77% and 19.06%, and v2 with format reached 57.17% and 38.66%.
 
-**Bitcoin features** use the original [Colab GCN](results/gcn.pt). Choose raw, headerless Elliptic features (transaction ID, integer step, 165 numeric columns in original order) and a CSV with the header `txId1,txId2`. Supply a complete snapshot, up to 10,000 nodes / 50 MB and 300,000 edge rows / 12 MB. The scanner scales using the training-only scaler, symmetrizes and deduplicates links, adds self-loops, and applies both normalized GCN layers. Dropping nodes changes neighborhoods. External links are counted and ignored. Only the account-transfer mode searches for account rings.
+**Bitcoin features** use the [residual GCN](results/residual.pt). Choose raw, headerless Elliptic features (transaction ID, integer step, 165 numeric columns in original order) and a CSV with the header `txId1,txId2`. Supply a complete snapshot, up to 10,000 nodes / 50 MB and 300,000 edge rows / 12 MB. The scanner scales using the training-only scaler, symmetrizes and deduplicates links, adds self-loops, and combines clipped standardized features with their normalized one-hop aggregate. Dropping nodes changes neighborhoods. External links are counted and ignored. Only the account-transfer mode searches for account rings.
 
 The offline page already includes the two models. To reproduce the upload pipeline with the extracted datasets, Python environment below and Node.js, run from the project directory:
 
 ```sh
 python train_upload.py HI-Small_Trans.csv
-python export_elliptic.py elliptic_bitcoin_dataset
+python export_elliptic.py
 python check_inference.py elliptic_bitcoin_dataset
 node scanner.test.js
 python render.py
 ```
 
-[Parity checks](check_inference.py) compare the sample against the PyTorch checkpoint and all of step 49 against the published Colab predictions. The published runs agreed within 0.000001. Training the additional model is independent of the original notebook.
+[Parity checks](check_inference.py) compare the sample against the PyTorch checkpoint and all of step 49 against the published residual GCN predictions. The published runs agreed within 0.000001. Training the additional model is independent of the original notebook.
 
 ## Try the explorer
 
@@ -57,16 +57,16 @@ Download [index.html](index.html) using **Download raw file** and open it in a b
 
 Drag the introductory particle globe to spin it, then choose **Explore the network**. The globe is decorative. The graph below uses the saved model outputs. Drag the network to orbit in three dimensions. The spherical layout and background particles are illustrative. Position and depth do not encode risk or transaction amounts. Lavender and orange spheres represent actual transactions, and moving dots indicate direction.
 
-1. Start with step 36 and select transaction **200720749**. The GCN scores it close to 1.0 while the forest scores it 0.187. Its label is unknown, so neither prediction can be verified.
-2. Select a transaction from the GCN alert queue or use **Next alert**. **Isolate direct links** hides unrelated nodes. Compare each score against its own cutoff. The reset camera button restores the overview. Zoom centers on the selected transaction. Flow counts cover only the visible neighborhood. Orange marks GCN alerts and lavender marks scores below the validation cutoff.
-3. Hover over the timeline to inspect all 49 steps. Select any test bar to load its graph. For each test step, the explorer starts at the highest-scoring GCN node with 3–20 neighbors and follows up to four hops, capped at 80 nodes. These examples overrepresent alerts.
+1. Start with step 36 and select transaction **200720749**. Compare the residual GCN and forest scores. Its label is unknown, so neither prediction can be verified.
+2. Select a transaction from the GCN alert queue or use **Next alert**. **Isolate direct links** hides unrelated nodes. Compare each score against its own cutoff. The reset camera button restores the overview. Zoom centers on the selected transaction. Flow counts cover only the visible neighborhood. Orange marks residual GCN alerts and lavender marks scores below the validation cutoff.
+3. Hover over the timeline to inspect all 49 steps. Select any test bar to load its graph. For each test step, the explorer starts at the highest-scoring original GCN node with 3–20 neighbors and follows up to four hops, capped at 80 nodes. These examples overrepresent alerts.
 4. Choose **Account rings** and select A, B or C to follow the timestamps of the outgoing transfers. Letters are aliases local to each group.
 
 ## Investigate a prediction
 
-[Open the score explanation](https://vanshikar19.github.io/GraphGuard/#why) after selecting a Bitcoin transaction. Use **Show a neighbor that changes the decision** to cycle through 34 alerts in the published sample where masking one neighbor drops the GCN score below its cutoff. The two tables rank the three largest absolute score changes from each of two tests. The GCN is frozen. In the first test one standardized feature of the selected transaction is set to zero. In the second, all standardized features of one directly connected neighbor are set to zero. Zero represents the labeled training mean. Edges and normalization stay fixed. Neighbors come from the full snapshot, including those outside the visualization.
+[Open the score explanation](https://vanshikar19.github.io/GraphGuard/#why) after selecting a Bitcoin transaction. Use **Show a neighbor that changes the decision** to cycle through alerts in the published sample where masking one neighbor drops the GCN score below its cutoff. The two tables rank the three largest absolute score changes from each of two tests. The GCN is frozen. In the first test one standardized feature of the selected transaction is set to zero. In the second, all standardized features of one directly connected neighbor are set to zero. Zero represents the labeled training mean. Edges and normalization stay fixed. Neighbors come from the full snapshot, including those outside the visualization.
 
-The [explanation script](explain.py) evaluates both layers with the normalized adjacency matrix. It caches hidden preactivations and updates only the rows that feed the selected output. Its baseline matches the exported GCN scores within 0.000002 for this run. Feature numbers start at 1 after ID and time. Rankings show sensitivity to individual interventions. They do not establish causality, identify a person, or explain the Random Forest.
+The [explanation script](explain.py) updates the residual GCN’s direct and self-loop inputs together for each feature mask. Neighbor masks remove only the corresponding normalized message. Its baseline matches the exported GCN scores within 0.000002 for this run. Feature numbers start at 1 after ID and time. Rankings show sensitivity to individual interventions. They do not establish causality, identify a person, or explain the Random Forest.
 
 ## Replay synthetic transfers
 
@@ -95,7 +95,7 @@ The residual model detected 71 additional illicit transactions in aggregate and 
 
 ### Residual GCN
 
-Run `python train_residual.py path/to/elliptic_bitcoin_dataset` with the three extracted CSVs, then `python render.py`. The [training script](train_residual.py) saves a [checkpoint](results/residual.pt) with scaler parameters, weights and cutoff, plus [test-period scores](results/residual_scores.csv). The benchmark and Bitcoin inspector show these scores. Alert queues, feature masking and Elliptic file uploads still use the original GCN.
+Run `python train_residual.py path/to/elliptic_bitcoin_dataset` with the three extracted CSVs, then `python export_elliptic.py`, `python explain.py path/to/elliptic_bitcoin_dataset` and `python render.py`. The [training script](train_residual.py) saves a [checkpoint](results/residual.pt) with scaler parameters, weights and cutoff, plus [test-period scores](results/residual_scores.csv). The benchmark and Bitcoin inspector show these scores. Alert queues, feature masking and Elliptic uploads all use the residual GCN. The original model remains available for comparison.
 
 The first layer learns separate weights for each transaction and its normalized neighborhood (XU + A_norm XW). The fixed graph product is cached before training. Standardized inputs are clipped to ±5. Two hidden layers of 128 and 64 units use ReLU and dropout. AdamW optimizes weighted binary cross-entropy. Validation average precision selects the checkpoint and validation F1 selects the cutoff. Several training choices changed together, so the gain cannot be attributed solely to the skip connection.
 
@@ -128,6 +128,8 @@ Using [IBM AML-Data](https://github.com/IBM/AML-Data) and [Altman et al.](https:
 ```sh
 python -m pip install -r requirements.txt
 python train.py
+python train_residual.py elliptic_bitcoin_dataset
+python export_elliptic.py
 python explain.py
 python patterns.py
 python verify.py
