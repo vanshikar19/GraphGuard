@@ -1,6 +1,6 @@
 # GraphGuard
 
-**Can a model spot illicit Bitcoin transactions in later snapshots?** GraphGuard compares a two-layer graph convolutional network (GCN) with a Random Forest on Elliptic, then uses a separate rule to find circular transfers in synthetic bank data.
+**Can a model spot illicit Bitcoin transactions in later snapshots?** GraphGuard compares a two-layer graph convolutional network (GCN), a residual GCN and a Random Forest on Elliptic, then uses a separate rule to find circular transfers in synthetic bank data.
 
 **[Open the live demo](https://vanshikar19.github.io/GraphGuard/)** · [Run in Google Colab](https://colab.research.google.com/github/vanshikar19/GraphGuard/blob/main/GraphGuard.ipynb) · [Download the offline explorer](https://raw.githubusercontent.com/vanshikar19/GraphGuard/main/index.html) · [View the results](results/metrics.csv)
 
@@ -83,14 +83,21 @@ The [explanation script](explain.py) evaluates both layers with the normalized a
 
 ## Google Colab benchmark
 
-The test period contains **16,670 labeled transactions**, including **1,083 illicit**. Precision, recall and F1 refer to the illicit class. The explorer, models and [prediction file](results/scores.csv) all come from the same Colab run.
+The test period contains **16,670 labeled transactions**, including **1,083 illicit**. Precision, recall and F1 refer to the illicit class. The original GCN and forest share a [Colab run](results/scores.csv). The [residual GCN](results/residual_metrics.csv) was trained locally on the same chronological split.
 
 | Model | Cutoff | Precision | Recall | F1 | True alerts | False alerts | Missed |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Random Forest | 0.3333 | 84.83% | 72.30% | **0.7807** | 783 | 140 | 300 |
+| Residual GCN | 0.4499 | 63.47% | 52.63% | 0.5755 | 570 | 328 | 513 |
 | GCN | 0.7762 | 53.48% | 46.08% | 0.4950 | 499 | 434 | 584 |
 
-The forest found 284 more illicit transactions and raised 294 fewer false alerts. Both models had access to Elliptic’s neighborhood features. This comparison does not isolate the effect of message passing. A useful follow-up is to repeat it using only local features.
+The residual model detected 71 additional illicit transactions in aggregate and produced 106 fewer false alerts than the original GCN. The forest still leads on all three metrics. All three models had access to Elliptic’s neighborhood features. This comparison does not isolate the effect of message passing. A useful follow-up is to repeat it using only local features.
+
+### Residual GCN
+
+Run `python train_residual.py path/to/elliptic_bitcoin_dataset` with the three extracted CSVs, then `python render.py`. The [training script](train_residual.py) saves a [checkpoint](results/residual.pt) with scaler parameters, weights and cutoff, plus [test-period scores](results/residual_scores.csv). The benchmark and Bitcoin inspector show these scores. Alert queues, feature masking and Elliptic file uploads still use the original GCN.
+
+The first layer learns separate weights for each transaction and its normalized neighborhood (XU + A_norm XW). The fixed graph product is cached before training. Standardized inputs are clipped to ±5. Two hidden layers of 128 and 64 units use ReLU and dropout. AdamW optimizes weighted binary cross-entropy. Validation average precision selects the checkpoint and validation F1 selects the cutoff. Several training choices changed together, so the gain cannot be attributed solely to the skip connection.
 
 ### Design and leakage checks
 
