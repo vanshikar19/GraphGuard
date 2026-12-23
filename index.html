@@ -106,9 +106,30 @@ html{scroll-behavior:smooth}body{background:#08080e;--lime:#b7a1ff;--dim:#b2afc3
 @media(max-width:800px){.lab{padding:16px}#effects,.stage{grid-template-columns:100%}#motifs{grid-template-columns:1fr 1fr}.stage{padding:4px}#events button{padding:9px 4px}.transport{gap:5px;flex-wrap:wrap}#clock{order:4;width:100%}#explore .deskhead nav{flex-wrap:wrap}}
 
 #flip{font-size:13px;padding:8px 14px;color:#d8caff;margin-bottom:6px}#interpret{flex:1;min-width:min(320px,100%)}
+#scan{margin-top:28px}#scan [hidden]{display:none!important}#scan strong{font-size:18px;letter-spacing:-.4px}#scan p,#scan li{line-height:1.6}#scan ul{font-size:14px;color:#c2bbd2;padding-left:20px}#drop{padding:25px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;border:1px dashed #73618f;border-radius:14px;background:radial-gradient(ellipse at top left,#251d40,transparent 75%)}#drop p{margin:4px 0 0}#drop.over{border-color:white;background:#392862}#scan #browse,#scan #runScan{background:#c7b4ff;color:#120d23;font-weight:600}#fields,#totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}#fields label{color:#cdc2e5;font-size:13px}#fields select,#fields input{display:block;width:100%;background:#141122;border:1px solid #383048;border-radius:8px;color:white;padding:10px;font:14px system-ui;margin-top:6px}#scan button:disabled{opacity:.45;cursor:default}#scan button{padding:10px 14px}#scan #scanStatus{color:#ffcca6;overflow-wrap:anywhere}#totals div{background:#1b172b;padding:14px;border-radius:10px;font-size:13px;color:#c1bad5}#totals b{display:block;font:500 26px system-ui}#ringGraph{max-height:315px}#ringSteps button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin:5px 0;font-size:13px}#ringSteps button.active{background:#cbb7ff;color:#110e20}#scan .scrollTable{overflow:auto;margin:10px 0 16px}#scan table{min-width:680px;font-size:13px}#scan td,#scan th{text-align:left;overflow-wrap:anywhere;max-width:230px;white-space:pre-wrap}#scan td:last-child{color:#ffba97}#scan select{max-width:100%}#scan h3{font-size:19px;font-weight:500;margin:12px auto 12px 0}#filename{overflow-wrap:anywhere}#drop>div{min-width:0}.scanLink{display:inline-block;margin:16px 0 0 18px;color:#ccbcf5;font-weight:500}#scanStatus:empty{display:none}
+@media(max-width:700px){#fields{grid-template-columns:1fr 1fr}#totals div{padding:8px}#totals{gap:6px}#drop{padding:14px}.scanLink{display:block;margin:12px 0 0}#scan .row{gap:6px}#scan button{font-size:13px;padding:9px}}
+
 </style><main><header><strong><svg class="brand" viewBox="0 0 34 36" fill="none" stroke="#c4afff" stroke-width="3"><path d="M17 2 32 10V24L17 34 2 25V10Z M24 14 17 10 9 15V21L17 26 25 21V18H17"/></svg>GraphGuard</strong><nav><a href="#explore" data-swap>Explorer</a><a href="#bench" data-swap>Benchmark</a><a href="https://github.com/vanshikar19/GraphGuard" data-swap>GitHub ↗</a></nav></header>
-<div class="intro"><canvas id="orb" aria-label="Decorative particle globe. Drag to spin."></canvas><div class="copy"><small>Bitcoin fraud detection</small><h1>Follow the<br><i>money.</i></h1><p>Trace Bitcoin transactions, compare two fraud models and inspect circular transfers between synthetic bank accounts.</p><a class="launch" href="#explore"><span data-swap style="color:inherit">Explore the network</span> ↘</a></div><div class="hint">✧ &nbsp; Drag to spin</div></div>
+<div class="intro"><canvas id="orb" aria-label="Decorative particle globe. Drag to spin."></canvas><div class="copy"><small>Bitcoin fraud detection</small><h1>Follow the<br><i>money.</i></h1><p>Trace Bitcoin transactions, compare two fraud models and inspect circular transfers between synthetic bank accounts.</p><a class="launch" href="#explore"><span data-swap style="color:inherit">Explore the network</span> ↘</a><a class="scanLink" href="#scan">Scan your CSV ↗</a></div><div class="hint">✧ &nbsp; Drag to spin</div></div>
 <div class="numbers"><div>203,769<small>Transactions</small></div><div>234,355<small>Directed flows</small></div><div>4,545<small>Known illicit</small></div><div>49<small>Time steps</small></div></div>
+<article class="lab" id="scan">
+<div class="reportTitle row"><h2>Scan your <i>transfers</i></h2><span>Local analysis · No server upload</span></div>
+<p>Use a CSV with anonymous account IDs, transfer times and positive amounts. Only include data you can share with this browser. This rule-based scan runs separately from the Elliptic models.</p>
+<div id="drop"><div><strong id="filename">Drop a CSV here</strong><p>UTF-8 · Up to 5 MB and 10,000 rows</p></div><div class="row"><input type=file accept=".csv,.tsv,text/csv" id="userFile" hidden><button id="browse">Choose file ↗</button><button id="tryDemo">Try sample</button><button id="template">↓ CSV template</button></div></div>
+<details><summary>CSV format and detection rules</summary><p>Use one row per transfer. Include a header and separate columns with commas, tabs or semicolons. Use unique account IDs across banks. Date format: YYYY-MM-DD HH:mm or ISO 8601 with time. Times without offsets are treated as UTC. Use a decimal point for amounts. A currency column is optional for single-currency files. Repeated rows count as separate transfers.</p>
+<ul><li>Ring candidate · Three to six distinct accounts returning to the start in strictly increasing time order within 72 hours, in one currency. One example per account set and currency.</li><li>Rapid forwarding · An intermediary sends 90–100% of a receipt to a third account in the same currency within 24 hours.</li><li>Fan-in or fan-out · At least five distinct counterparties within 60 minutes, across currencies.</li><li>Self-transfer · Matching sender and receiver IDs. Also set an optional minimum amount to flag in each currency.</li></ul>
+<p>Rules can flag legitimate activity and miss suspicious activity. An apparent loop does not establish laundering or trace the same funds. Exported reports include account IDs. Clear the scan to remove the current data from the interface.</p></details>
+<div id="mapping" hidden><div id="fields"></div><div class=row><button id="runScan">Analyze transfers →</button><button id="clearScan">Clear file</button></div></div>
+<p role="status" aria-live="polite" id="scanStatus"></p>
+<div id="report" hidden>
+<div id="totals"></div>
+<div id="ringPanel"><div class=row><h3>Ring candidates</h3><select id="ringPick" aria-label="Choose candidate ring"></select></div>
+<div class="stage"><svg viewBox="0 0 520 300" id="ringGraph" role="img" aria-label="Candidate account cycle"></svg><div id="ringSteps"></div></div><p id="ringNote"></p></div>
+<div class=row><h3>Transfer review</h3><select id="reason" aria-label="Filter transfers"></select><button id="saveReport">Export JSON ↓</button></div>
+<div class="scrollTable"><table><thead><tr><th>Record</th><th>Time (UTC)</th><th>Sender → Receiver</th><th>Amount</th><th>Review reasons</th></tr></thead><tbody id="txRows"></tbody></table></div>
+<div class=row><button id="prevTx">← Previous</button><span id="txPage"></span><button id="nextTx">Next →</button></div>
+</div></article>
+
 <div id="explore">
 <div class="deskhead"><div><em>01 / Investigation</em><h2>Network <i>explorer</i></h2></div><nav><button id=btc>Bitcoin network</button><button id=aml>Account rings</button><a href="#replay">Replay ↘</a></nav><select aria-label="Choose snapshot or ring" id=pick></select></div>
 <section id=desk>
@@ -476,6 +497,273 @@ function animate(now){
 new IntersectionObserver(([entry])=>visible=entry.isIntersecting).observe(orb)
 new ResizeObserver(size).observe(orb)
 size();requestAnimationFrame(animate)
+
+</script><script>
+// Pure functions shared by the page, its local worker and Node tests.
+function parseTransfers(text) {
+  text=text.replace(/^\uFEFF/,'')
+  const first=text.split(/\r?\n/,1)[0]
+  const separator=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0]
+  const rows=[]
+  let row=[], value='', quoted=false, closed=false
+  for(let i=0;i<=text.length;i++){
+    const ch=i===text.length?'\n':text[i]
+    if(quoted){
+      if(ch==='"'){
+        if(text[i+1]==='"'){value+='"';i++}
+        else {quoted=false;closed=true}
+      }else value+=ch
+    }else if(ch===separator||ch==='\r'||ch==='\n'){
+      row.push(value.trim());value='';closed=false
+      if(row.length>100)throw Error('Use at most 100 columns.')
+      if(ch!==separator){
+        if(row.some(Boolean))rows.push(row)
+        if(rows.length>10001)throw Error('Use at most 10,000 transfers per file.')
+        row=[]
+      }
+    }else if(ch==='"'&&!value&&!closed)quoted=true
+    else if(ch==='"'||(closed&&ch.trim()))throw Error('Invalid CSV quoting near record '+(rows.length+1)+'.')
+    else value+=ch
+  }
+  if(quoted)throw Error('Unclosed quotation mark in CSV.')
+  if(rows.length<2)throw Error('Include a header row and at least one transfer.')
+  if(rows.some(r=>r.length!==rows[0].length))throw Error('Each record needs the same number of fields as the header.')
+  return rows
+}
+
+function scanTransfers({rows,columns,limit}){
+  const [from,to,time,amount,currency]=columns
+  const bad=[], events=[]
+  function timestamp(v){
+    const m=/^(\d{4})[-/](\d\d)[-/](\d\d)[ T](\d\d):(\d\d)(?::(\d\d)(\.\d{1,3})?)?(Z|[+-]\d\d:\d\d)?$/.exec(v)
+    if(!m||+m[4]>23||+m[5]>59||+(m[6]||0)>59)return NaN
+    const date=m[1]+'-'+m[2]+'-'+m[3]
+    if(!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)return NaN
+    return Date.parse(date+'T'+m[4]+':'+m[5]+':'+(m[6]||'00')+(m[7]||'')+(m[8]||'Z'))
+  }
+  rows.forEach((r,i)=>{
+    const a=r[from],b=r[to],raw=r[amount],unit=currency<0?'':r[currency].toUpperCase()
+    const t=timestamp(r[time]),v=Number(raw.replace(/,/g,''))
+    let why=''
+    if(!a||!b||a.length>128||b.length>128)why='missing or long account ID'
+    else if(!Number.isFinite(t))why='invalid timestamp'
+    else if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(raw)||!(v>0&&v<=Number.MAX_SAFE_INTEGER))why='invalid amount'
+    else if(currency>=0&&(!unit||unit.length>40))why='missing or long currency'
+    if(why)bad.push({record:i+2,why})
+    else events.push({record:i+2,a,b,t,v,unit,raw,flags:[]})
+  })
+  if(!events.length)throw Error('No usable transfers. Check the column mapping and date and amount formats.')
+  events.sort((a,b)=>a.t-b.t)
+  const inbound=new Map(),outbound=new Map(),cases=[],seen=new Set()
+  function add(map,key,e){
+    if(!map.has(key))map.set(key,[])
+    map.get(key).push(e)
+  }
+  function flag(e,type){if(!e.flags.includes(type))e.flags.push(type)}
+  for(const e of events){
+    if(limit>0&&e.v>=limit)flag(e,'Amount threshold')
+    if(e.a===e.b){flag(e,'Self-transfer');continue}
+    add(inbound,e.b,e);add(outbound,e.a,e)
+  }
+  // A sliding window flags every participating transfer, including repeated payees.
+  for(const [map,field,label] of [[inbound,'a','Fan-in'],[outbound,'b','Fan-out']]){
+    for(const list of map.values()){
+      const freq=new Map()
+      let left=0,marked=-1
+      for(let j=0;j<list.length;j++){
+        const e=list[j],key=e[field]
+        freq.set(key,(freq.get(key)||0)+1)
+        while(e.t-list[left].t>3600000){
+          const old=list[left++][field]
+          if(freq.get(old)===1)freq.delete(old)
+          else freq.set(old,freq.get(old)-1)
+        }
+        if(freq.size>=5){
+          for(let k=Math.max(marked+1,left);k<=j;k++)flag(list[k],label)
+          marked=j
+        }
+      }
+    }
+  }
+  const day=86400000
+  let steps=0,truncated=false
+  function follow(path,accounts){
+    const first=path[0],last=path[path.length-1],next=outbound.get(last.b)||[]
+    let lo=0,hi=next.length
+    while(lo<hi){
+      const mid=(lo+hi)>>1
+      if(next[mid].t<=last.t)lo=mid+1
+      else hi=mid
+    }
+    for(let j=lo;j<next.length;j++){
+      if(++steps>1500000){truncated=true;return}
+      const e=next[j]
+      if(e.t-first.t>3*day)break
+      if(e.unit!==first.unit)continue
+      if(path.length===1&&e.t-first.t<=day&&e.b!==first.a&&e.v>=.9*last.v&&e.v<=last.v){
+        flag(last,'Rapid forwarding');flag(e,'Rapid forwarding')
+      }
+      if(e.b===first.a&&path.length>=2){
+        const edges=path.concat(e),key=JSON.stringify([first.unit,...Array.from(accounts).sort()])
+        edges.forEach(x=>flag(x,'Ring candidate'))
+        if(!seen.has(key)){
+          seen.add(key);cases.push(edges.map(x=>x.record))
+          if(cases.length>=500){truncated=true;return}
+        }
+      }else if(path.length<5&&!accounts.has(e.b)){
+        accounts.add(e.b);path.push(e)
+        follow(path,accounts)
+        path.pop();accounts.delete(e.b)
+        if(truncated)return
+      }
+    }
+  }
+  for(const e of events){
+    if(e.a!==e.b)follow([e],new Set([e.a,e.b]))
+    if(truncated)break
+  }
+  return {events,bad,cases,truncated}
+}
+if(typeof module!=='undefined')module.exports={parseTransfers,scanTransfers}
+
+
+// File contents stay in this page and its dedicated worker.
+;(()=>{
+ const el=id=>document.getElementById(id)
+ const sample="timestamp,sender,receiver,amount,currency\n2026-01-04 08:00,A01,B02,12000,INR\n2026-01-04 08:15,B02,C03,11500,INR\n2026-01-04 09:10,C03,D04,11400,INR\n2026-01-04 09:45,D04,A01,11000,INR\n2026-01-04 10:30,K01,H10,500,INR\n2026-01-04 10:31,K02,H10,400,INR\n2026-01-04 10:35,K03,H10,300,INR\n2026-01-04 10:42,K04,H10,650,INR\n2026-01-04 10:53,K05,H10,300,INR\n2026-01-04 12:01,V12,V13,800,INR\n2026-01-04 13:01,P11,Q12,200,INR\n2026-01-04 13:02,P11,Q13,200,INR\n2026-01-04 13:05,P11,Q14,200,INR\n2026-01-04 13:15,P11,Q15,200,INR\n2026-01-04 13:21,P11,Q16,200,INR\n"
+ const status=msg=>el('scanStatus').textContent=msg
+ let rows=[],task=null,results=null,page=0,generation=0,byRecord=new Map()
+ const labels=['Sender','Receiver','Timestamp','Amount','Currency (optional)']
+ const aliases=[['sender','from','fromaccount','source','senderid','accountfrom','sourceaccount','origaccount','nameorig','payer','fromaccountid','senderaccount'],['receiver','to','toaccount','target','receiverid','destination','destinationaccount','recipient','namedest','payee','toaccountid','receiveraccount'],['timestamp','time','datetime','date','transactiontime','transactiondate','createdat'],['amount','value','amountpaid','transactionamount','paymentamount'],['currency','currencycode','paymentcurrency']]
+ const stamp=e=>new Date(e.t).toISOString().replace('T',' ').slice(0,19)
+ const money=e=>e.raw+' '+e.unit
+ function download(data,type,name){
+   const url=URL.createObjectURL(new Blob([data],{type}))
+   const a=document.createElement('a');a.href=url;a.download=name;a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),3000)
+ }
+ function stop(){
+   if(task)task.terminate()
+   task=null;el('runScan').disabled=false
+ }
+ function invalidate(){
+   stop();results=null;byRecord.clear();el('report').hidden=true
+   for(const id of ['txRows','ringSteps','ringGraph','ringNote','ringPick','totals','reason','txPage'])el(id).replaceChildren()
+   status('')
+ }
+ function clear(){
+   generation++;invalidate();rows=[];el('fields').replaceChildren()
+   el('mapping').hidden=true;el('filename').textContent='Drop a CSV here';el('userFile').value=''
+ }
+ function prepare(text,name){
+   try{
+     const [header,...data]=parseTransfers(text)
+     rows=data;el('filename').textContent=name
+     labels.forEach((label,j)=>{
+       const wrap=document.createElement('label'),select=document.createElement('select')
+       wrap.textContent=label;select.id='field'+j
+       select.add(new Option(j===4?'Single currency':'Select column','-1'))
+       header.forEach((v,i)=>select.add(new Option((i+1)+' · '+v.slice(0,60),String(i))))
+       select.value=String(header.findIndex(h=>aliases[j].includes(h.toLowerCase().replace(/[^a-z0-9]/g,''))))
+       select.onchange=invalidate;wrap.append(select);el('fields').append(wrap)
+     })
+     const l=document.createElement('label')
+     l.innerHTML='Flag amount at or above (optional)<input id="amountLimit" type="number" min="0" step="any" placeholder="Off">'
+     el('fields').append(l);el('amountLimit').oninput=invalidate
+     el('mapping').hidden=false;status(rows.length+' records loaded. Check each column before analysis.')
+   }catch(err){status(err.message)}
+ }
+ async function read(file){
+   if(!file)return
+   clear();const turn=generation
+   if(file.size>5000000)return status('File too large. Choose a CSV under 5 MB.')
+   try{
+     const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+     if(turn===generation)prepare(text,file.name)
+   }catch{if(turn===generation)status('Unable to read file. Save it as UTF-8 CSV.')}
+ }
+ function run(){
+   invalidate()
+   const columns=labels.map((_,i)=>Number(el('field'+i).value))
+   if(columns.slice(0,4).includes(-1)||new Set(columns).size!==5)return status('Choose different columns for sender, receiver, timestamp, amount and optional currency.')
+   const limit=Number(el('amountLimit').value)
+   if(!el('amountLimit').checkValidity()||!Number.isFinite(limit)||limit<0)return status('Enter a valid nonnegative threshold.')
+   status('Checking transfers and searching for rings…')
+   el('runScan').disabled=true
+   const code=scanTransfers.toString()+'\nonmessage=e=>{try{postMessage(scanTransfers(e.data))}catch(err){postMessage({error:err.message})}}'
+   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+   try{
+     task=new Worker(url)
+     task.onmessage=e=>{
+       if(e.target!==task)return
+       stop()
+       if(e.data.error)return status(e.data.error)
+       results=e.data;results.settings={limit,columns:columns.map(i=>i<0?null:i+1)}
+       display()
+     }
+     task.onerror=()=>{stop();status('Analysis stopped. Try a smaller file in a browser supporting Web Workers.')}
+     task.postMessage({rows,columns,limit})
+   }catch{stop();status('This browser blocked the local worker. Try a current browser.')}
+   finally{URL.revokeObjectURL(url)}
+ }
+ function display(){
+   const {events,bad,cases,truncated}=results
+   byRecord=new Map(events.map(e=>[e.record,e]))
+   status([bad.length?'Skipped '+bad.length+' records. '+bad.slice(0,4).map(x=>'#'+x.record+' '+x.why).join(' · '):'All records parsed.',truncated?'Partial results. Ring and forwarding search reached its processing limit.':'', 'Flags are review leads, not proof of fraud.'].join(' '))
+   const flagged=events.filter(e=>e.flags.length).length
+   el('totals').innerHTML=[['Transfers checked',events.length],['Flagged transfers',flagged],['Candidate rings',cases.length]].map(([l,n])=>'<div>'+l+'<b>'+n.toLocaleString()+'</b></div>').join('')
+   el('report').hidden=false;el('ringPanel').hidden=!cases.length
+   cases.forEach((ids,i)=>el('ringPick').add(new Option('Ring '+(i+1)+' · '+ids.length+' accounts',String(i))))
+   if(cases.length)ring(0)
+   for(const v of ['Flagged only','All transfers',...new Set(events.flatMap(x=>x.flags))])el('reason').add(new Option(v,v))
+   el('reason').value=flagged?'Flagged only':'All transfers';table(0)
+ }
+ function ring(active){
+   const list=results.cases[+el('ringPick').value].map(i=>byRecord.get(i)),n=list.length
+   const pos=list.map((_,i)=>[260+185*Math.sin(2*Math.PI*i/n),150-115*Math.cos(2*Math.PI*i/n)])
+   const letter=i=>String.fromCharCode(65+i%n)
+   el('ringSteps').replaceChildren()
+   let svg='<defs><marker id="arrowScan" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#decfff"/></marker></defs>'
+   list.forEach((e,i)=>{
+     const [x,y]=pos[i],[u,v]=pos[(i+1)%n],d=Math.hypot(u-x,v-y)
+     const path='M'+x+' '+y+'L'+(u-26*(u-x)/d)+' '+(v-26*(v-y)/d)
+     svg+='<path d="'+path+'" stroke="'+(active===i?'#ffae87':'#8674b6')+'" stroke-width="'+(active===i?4:2)+'" marker-end="url(#arrowScan)"/>'
+     const btn=document.createElement('button')
+     btn.textContent=letter(i)+' → '+letter(i+1)+'  ·  '+money(e)+'  ·  '+stamp(e)+' UTC'
+     btn.className=active===i?'active':'';btn.onclick=()=>ring(i);el('ringSteps').append(btn)
+   })
+   // SVG uses fixed aliases and numeric coordinates only.
+   el('ringGraph').innerHTML=svg+pos.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="21" fill="#251b40" stroke="'+(i===active?'#ffae87':'#c8acff')+'"/><text x="'+x+'" y="'+(y+6)+'" fill="white" text-anchor="middle">'+letter(i)+'</text>').join('')
+   const e=list[active]
+   el('ringNote').textContent='Record '+e.record+' · '+letter(active)+' = '+e.a+' → '+letter(active+1)+' = '+e.b+' · Loop duration '+((list[n-1].t-list[0].t)/3600000).toFixed(2)+' hours'
+ }
+ function table(index){
+   const mode=el('reason').value
+   const items=results.events.filter(e=>mode==='All transfers'||(mode==='Flagged only'?e.flags.length:e.flags.includes(mode)))
+   page=index;el('txRows').replaceChildren()
+   for(const e of items.slice(page*10,page*10+10)){
+     const tr=document.createElement('tr')
+     for(const v of [e.record,stamp(e),e.a+' → '+e.b,money(e),e.flags.join(' · ')||'—']){
+       const td=document.createElement('td');td.textContent=v;tr.append(td)
+     }
+     el('txRows').append(tr)
+   }
+   el('prevTx').disabled=!page;el('nextTx').disabled=(page+1)*10>=items.length
+   el('txPage').textContent=items.length?(page*10+1)+'–'+Math.min((page+1)*10,items.length)+' of '+items.length:'No matches'
+ }
+ el('browse').onclick=()=>el('userFile').click()
+ el('userFile').onchange=e=>read(e.target.files[0])
+ el('drop').ondragover=e=>{e.preventDefault();el('drop').classList.add('over')}
+ el('drop').ondragleave=()=>el('drop').classList.remove('over')
+ el('drop').ondrop=e=>{e.preventDefault();el('drop').classList.remove('over');read(e.dataTransfer.files[0])}
+ el('template').onclick=()=>download(sample,'text/csv','graphguard-template.csv')
+ el('tryDemo').onclick=()=>{clear();prepare(sample,'GraphGuard · synthetic example');run()}
+ el('clearScan').onclick=clear;el('runScan').onclick=run
+ el('ringPick').onchange=()=>ring(0);el('reason').onchange=()=>table(0)
+ el('prevTx').onclick=()=>table(page-1);el('nextTx').onclick=()=>table(page+1)
+ el('saveReport').onclick=()=>download(JSON.stringify(results,null,2),'application/json','graphguard-review.json')
+})()
+
 
 </script></html>
 

@@ -4,6 +4,18 @@
 
 **[Open the live demo](https://vanshikar19.github.io/GraphGuard/)** · [Run in Google Colab](https://colab.research.google.com/github/vanshikar19/GraphGuard/blob/main/GraphGuard.ipynb) · [Download the offline explorer](https://raw.githubusercontent.com/vanshikar19/GraphGuard/main/index.html) · [View the results](results/metrics.csv)
 
+## Scan your own transfer file
+
+[Open the local CSV scanner](https://vanshikar19.github.io/GraphGuard/#scan) and choose **Try sample** for a four-account example, or download [sample.csv](sample.csv). Files are read in the browser. GraphGuard sends no file contents to a server and does not persist the scan. Use anonymized IDs. A downloaded JSON report includes account identifiers and should be handled accordingly.
+
+1. Choose or drop a UTF-8 file with a header, up to 5 MB, 100 columns and 10,000 data rows. Commas, tabs and semicolons are supported.
+2. Map sender, receiver, timestamp and positive amount. Use unique account IDs across banks. Use YYYY-MM-DD HH:mm or ISO 8601 with a time. Times with no offset are treated as UTC. Map currency for mixed-currency files. An optional amount cutoff applies independently to each currency.
+3. Choose **Analyze transfers**. Inspect the arrows for a candidate ring and select each leg to see its source record. Filter by reason and export JSON for further review. Clear the file to reset.
+
+The [scanner](scanner.js) checks strictly ordered, same-currency cycles of 3–6 accounts within 72 hours, 90–100% forwarding to a third account within 24 hours, five distinct senders or recipients within an hour, self-transfers and an optional amount threshold. Fan counts include all currencies. Repeated records count as separate transfers. The scanner displays one loop per account set and currency. If 500 groups or 1.5 million search steps are reached, the interface labels results as partial. Invalid records are skipped with reasons. Counts refer to this file only.
+
+These are screening rules. A match cannot establish fraud, and no matches cannot rule it out. The Elliptic models require 165 specific features absent from ordinary bank transfers. Their benchmark metrics do not apply to uploads. Run `node scanner.test.js` to check the scanner, and rebuild the offline page with `python render.py` after changing the scripts.
+
 ## Try the explorer
 
 Download [index.html](index.html) using **Download raw file** and open it in a browser. All data needed for the demo is embedded. No server, account or API key is required.
